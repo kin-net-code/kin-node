@@ -1,0 +1,55 @@
+{
+  "schema": "kin-tool-manifest-v1",
+  "id": "kin-host-operator",
+  "name": "Kin Host Operator",
+  "version": "0.1.0",
+  "status": "preview",
+  "summary": "Provisional single-owner arbitrary command execution through private MCP stdio, with bounded jobs and durable duplicate prevention; no host installation or privilege enrollment.",
+  "platforms": [
+    "cpython-3.12.16-linux-x86_64"
+  ],
+  "interfaces": [
+    {
+      "kind": "service",
+      "entrypoint": "python tools/kin-host-operator/server.py",
+      "documentation": "README.md"
+    },
+    {
+      "kind": "python-api",
+      "entrypoint": "operator_core:HostOperator",
+      "documentation": "README.md"
+    }
+  ],
+  "source": {
+    "path": "tools/kin-host-operator",
+    "license": "MIT",
+    "dependency_locks": [
+      "requirements-lock.txt"
+    ]
+  },
+  "availability": {
+    "audience": "kin",
+    "requestable": true,
+    "listing": "registry/tools.json"
+  },
+  "release": {
+    "workflow": ".github/workflows/kin-host-operator.yml",
+    "artifact": "kin-host-operator-0.1.0-source.zip",
+    "checksum": "kin-host-operator-0.1.0-source.zip.sha256",
+    "dependency_inventory": "kin-host-operator.dependencies.json"
+  },
+  "security": {
+    "review": "SECURITY-REVIEW.md",
+    "network_access": "documented",
+    "telemetry": "none",
+    "data_handling": "documented-remote",
+    "secrets_required": []
+  },
+  "capabilities": [
+    "arbitrary-command-operator",
+    "private-stdio-mcp",
+    "bounded-async-jobs",
+    "durable-request-deduplication",
+    "owned-process-group-cancellation"
+  ]
+}

@@ -1,0 +1,35 @@
+name: Kin Host Operator preview verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      KIN_SOURCE_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12.16"
+      - name: Verify canonical repository policy
+        run: python scripts/verify_repository.py
+      - name: Run local reference and interface tests
+        run: python -m unittest discover -s tools/kin-host-operator -p 'test_*.py' -v
+      - name: Build source preview and dependency inventory
+        run: python tools/kin-host-operator/build_release.py --commit "$KIN_SOURCE_COMMIT"
+      - name: Upload preview evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kin-host-operator-source-preview
+          path: tools/kin-host-operator/release/
+          if-no-files-found: error
+          retention-days: 14

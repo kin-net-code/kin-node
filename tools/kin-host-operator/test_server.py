@@ -1,0 +1,186 @@
+import io
+import json
+import os
+from pathlib import Path
+import select
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import uuid
+
+from server import Adapter, MAX_MESSAGE_BYTES, TOOLS, serve
+
+
+class FakeOperator:
+    def __init__(self):
+        self.calls = []
+
+    def submit(self, principal, request_id, command, **kwargs):
+        self.calls.append((principal, request_id, command, kwargs))
+        return {"job_id": "synthetic", "state": "running"}
+
+    def status(self, principal):
+        self.calls.append((principal,))
+        return {"busy": False}
+
+
+class ProtocolTests(unittest.TestCase):
+    def setUp(self):
+        self.principal = object()
+        self.operator = FakeOperator()
+        self.adapter = Adapter(self.operator, self.principal)
+
+    def request(self, method, params=None):
+        return self.adapter.dispatch({"jsonrpc": "2.0", "id": 1,
+                                      "method": method, "params": params or {}})
+
+    def ready(self):
+        self.request("initialize", {"protocolVersion": "2025-11-25",
+                                    "capabilities": {}, "clientInfo": {}})
+        self.adapter.dispatch({"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+    def test_requires_initialization(self):
+        self.assertIn("error", self.request("tools/list"))
+        self.ready()
+        self.assertEqual(4, len(self.request("tools/list")["result"]["tools"]))
+
+    def test_arbitrary_command_reaches_shared_api(self):
+        self.ready()
+        result = self.request("tools/call", {"name": "kin_host_exec", "arguments": {
+            "request_id": "synthetic", "command": "printf '%s' arbitrary"}})
+        self.assertFalse(result["result"]["isError"])
+        self.assertIs(self.operator.calls[0][0], self.principal)
+        self.assertEqual("printf '%s' arbitrary", self.operator.calls[0][2])
+
+    def test_cannot_supply_actor_or_target(self):
+        self.ready()
+        for field in ("principal", "actor", "host", "sudo", "env"):
+            result = self.request("tools/call", {"name": "kin_host_exec", "arguments": {
+                "request_id": "synthetic", "command": "true", field: "caller-chosen"}})
+            self.assertTrue(result["result"]["isError"])
+        self.assertEqual([], self.operator.calls)
+
+    def test_tool_notifications_have_no_effect(self):
+        self.ready()
+        self.assertIsNone(self.adapter.dispatch({"jsonrpc": "2.0", "method": "tools/call",
+                           "params": {"name": "kin_host_exec", "arguments": {}}}))
+        self.assertEqual([], self.operator.calls)
+
+    def test_errors_do_not_echo_private_exception(self):
+        self.ready()
+        def fail(*args):
+            raise RuntimeError("private diagnostic text")
+        self.operator.status = fail
+        result = self.request("tools/call", {"name": "kin_host_status"})
+        self.assertNotIn("private diagnostic", json.dumps(result))
+        self.assertTrue(result["result"]["isError"])
+
+    def test_oversized_message_ends_stream(self):
+        source = io.BytesIO(b"x" * (MAX_MESSAGE_BYTES + 1) + b"\n{}\n")
+        sink = io.BytesIO()
+        serve(self.adapter, source, sink)
+        self.assertEqual(1, len(sink.getvalue().splitlines()))
+        self.assertIn("Message too large", sink.getvalue().decode())
+
+    def test_exception_subclasses_are_sanitized_without_session_crash(self):
+        self.ready()
+        def fail(*args):
+            "\ud800".encode("utf-8")
+        self.operator.status = fail
+        result = self.request("tools/call", {"name": "kin_host_status"})
+        self.assertTrue(result["result"]["isError"])
+        self.operator.status = lambda principal: {"busy": False}
+        self.assertFalse(self.request("tools/call", {"name": "kin_host_status"})["result"]["isError"])
+
+    def test_invalid_json_and_nonfinite_are_rejected(self):
+        for value in (b"{\n", b"NaN\n", b"\xff\n"):
+            sink = io.BytesIO()
+            serve(self.adapter, io.BytesIO(value), sink)
+            self.assertEqual(-32700, json.loads(sink.getvalue())["error"]["code"])
+
+    def test_unknown_and_unexpected_methods(self):
+        self.ready()
+        self.assertIn("error", self.request("resources/list"))
+        self.assertIn("error", self.request("tools/list", {"cursor": "unknown"}))
+
+    def test_schema_marks_execution_as_mutating(self):
+        execution = next(t for t in TOOLS if t["name"] == "kin_host_exec")
+        self.assertFalse(execution["annotations"]["readOnlyHint"])
+        self.assertTrue(execution["annotations"]["openWorldHint"])
+
+
+class StdioExecutionTests(unittest.TestCase):
+    @unittest.skipIf(os.geteuid() == 0, "server intentionally refuses root launch")
+    def test_real_marker_readback_and_dedup_through_stdio(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            process = subprocess.Popen(
+                [sys.executable, "-B", str(Path(__file__).with_name("server.py")),
+                 "--state-dir", str(root / "state"), "--work-root", str(root),
+                 "--owner-stdio-grant"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE)
+            buffer = bytearray()
+
+            def send(method, params=None, request_id=1):
+                message = {"jsonrpc": "2.0", "method": method, "params": params or {}}
+                if request_id is not None:
+                    message["id"] = request_id
+                process.stdin.write((json.dumps(message) + "\n").encode())
+                process.stdin.flush()
+                if request_id is None:
+                    return
+                deadline = time.monotonic() + 3
+                while b"\n" not in buffer:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0 or not select.select([process.stdout], [], [], remaining)[0]:
+                        self.fail("MCP response deadline exceeded")
+                    chunk = os.read(process.stdout.fileno(), 4096)
+                    if not chunk:
+                        self.fail("MCP server closed before response")
+                    buffer.extend(chunk)
+                    self.assertLess(len(buffer), 65536)
+                line, remainder = bytes(buffer).split(b"\n", 1)
+                buffer[:] = remainder
+                return json.loads(line)
+
+            try:
+                send("initialize", {"protocolVersion": "2025-11-25",
+                                    "capabilities": {}, "clientInfo": {"name": "synthetic-test", "version": "1"}})
+                send("notifications/initialized", request_id=None)
+                self.assertEqual(4, len(send("tools/list")["result"]["tools"]))
+                malformed = send("tools/call", {"name": "kin_host_exec", "arguments": {
+                    "request_id": str(uuid.uuid4()), "command": "\ud800"}})
+                self.assertTrue(malformed["result"]["isError"])
+                arguments = {"request_id": str(uuid.uuid4()),
+                             "command": "printf 'KIN-OPERATOR-LOCAL\\n'; printf x >> marker.txt"}
+                submitted = send("tools/call", {"name": "kin_host_exec", "arguments": arguments})
+                self.assertFalse(submitted["result"]["isError"])
+                job_id = submitted["result"]["structuredContent"]["job_id"]
+                deadline = time.monotonic() + 3
+                while True:
+                    receipt = send("tools/call", {"name": "kin_host_job", "arguments": {"job_id": job_id}})["result"]["structuredContent"]
+                    if receipt["state"] != "running":
+                        break
+                    self.assertLess(time.monotonic(), deadline)
+                    time.sleep(0.01)
+                self.assertEqual("succeeded", receipt["state"])
+                self.assertEqual("KIN-OPERATOR-LOCAL\n", receipt["output"])
+                duplicate = send("tools/call", {"name": "kin_host_exec", "arguments": arguments})
+                self.assertEqual(job_id, duplicate["result"]["structuredContent"]["job_id"])
+                self.assertEqual("x", (root / "marker.txt").read_text())
+            finally:
+                process.stdin.close()
+                try:
+                    process.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=3)
+                process.stdout.close()
+                process.stderr.close()
+            self.assertEqual(0, process.returncode)
+
+
+if __name__ == "__main__":
+    unittest.main()
