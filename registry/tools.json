@@ -1,0 +1,15 @@
+{
+  "schema": "kin-tool-index-v1",
+  "tools": [
+    {
+      "id": "kin-introspection",
+      "name": "Kin Introspection",
+      "version": "0.1.0",
+      "status": "preview",
+      "summary": "Local synthetic observation packets, measured neural-state receipts, private bounded inspection, and context-lineage checks; no host deployment or live event delivery.",
+      "platforms": ["cpython-3.12.16-linux-x86_64", "cpython-3.12.16-wsl2"],
+      "interfaces": ["service", "python-api", "cli"],
+      "manifest": "tools/kin-introspection/kin-tool.json"
+    }
+  ]
+}

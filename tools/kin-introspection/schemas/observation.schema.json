@@ -1,0 +1,878 @@
+{
+  "$id": "urn:kin:schema:introspection-input:0.1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The 4096-byte bound applies to canonical JSON bytes; source provenance is a caller assertion, not proof.",
+  "properties": {
+    "conversationId": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "dataClass": {
+      "enum": [
+        "private-derived",
+        "synthetic"
+      ]
+    },
+    "observationId": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "purpose": {
+      "const": "introspection-routing"
+    },
+    "schema": {
+      "const": "kin.introspection.input/0.1"
+    },
+    "sequence": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "signals": {
+      "additionalProperties": false,
+      "properties": {
+        "budget_pressure": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "context_pressure": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "context_switch": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "evidence_missing": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "explicit_review_request": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "explicit_uncertainty": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "pending_dependency": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "permission_block": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "plan_changed": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "repeated_failure": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "retrieval_miss": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "source_conflict": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "tool_failure": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "unassessed_outcome": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "unsupported_action": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        },
+        "user_correction": {
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "source": {
+                  "const": "unknown"
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "source": {
+                  "enum": [
+                    "measured",
+                    "reported"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "measured",
+                "reported",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "source"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "trigger": {
+      "enum": [
+        "correction",
+        "manual",
+        "pulse",
+        "tool_result",
+        "turn"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "purpose",
+    "conversationId",
+    "observationId",
+    "sequence",
+    "trigger",
+    "dataClass",
+    "signals"
+  ],
+  "title": "Kin introspection observation packet",
+  "type": "object",
+  "x-max-encoded-bytes": 4096
+}

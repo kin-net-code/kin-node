@@ -1,0 +1,38 @@
+{
+  "active": [
+    "verify_evidence",
+    "review_plan"
+  ],
+  "closedJournalParsedRecords": 25,
+  "environment": "local Linux Python 3.12 CPU; not RTX",
+  "fixture": "synthetic only; no generalization or calibration claim",
+  "liveInspectionTest": "test_separate_process_reads_live_journal_while_producer_is_alive",
+  "modelDigest": "015f3cef69c710535cb1becd7a44b075bf16cf6b9b017e3064182320c452236b",
+  "observeWithFsyncMaxMs": 1.137,
+  "observeWithFsyncMedianMs": 0.879,
+  "packetBytes": 1071,
+  "packetLimitBytes": 4096,
+  "parameters": 869,
+  "samples": 25,
+  "store": {
+    "capacity": 256,
+    "closed": false,
+    "cursor": 25,
+    "droppedDisk": 0,
+    "droppedRing": 0,
+    "journal": {
+      "bytesWritten": 44192,
+      "enabled": true,
+      "error": null,
+      "maxBytes": 1048576,
+      "recordsWritten": 25,
+      "writable": true
+    },
+    "retained": 25,
+    "runId": "a0438bae-1c99-473e-88bf-e36d9398a4a7"
+  },
+  "traceBytes": 1770,
+  "trainingElapsedMs": 287.675,
+  "trainingSteps": 2400,
+  "wakeBodyBytes": 219
+}

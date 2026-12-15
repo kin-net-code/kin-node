@@ -14,4 +14,11 @@ Observe topic activation using bounded, versioned traces of scores, thresholds, 
 - Develop a live cockpit with causal event correlation and bounded resource use.
 - Periodically review introspection quality, coverage, privacy and cost. High priority does not supersede immediate human welfare or existing safety boundaries.
 
-The present observer is an in-memory prototype, not a deployed service or durable log. Integration, persistence, authentication, live UI and independent validation remain outstanding.
+The original observer here remains an in-memory prototype. The new bounded
+Python research increment in [`tools/kin-introspection`](../../tools/kin-introspection/README.md)
+adds model-bound measurements, optional local JSONL, independent live local
+inspection, context manifests, lazy frames and attributed consumer feedback.
+Read its current validation record before making operational claims. Host
+deployment, remote authorization and actual event-triggered wake remain
+separate acceptance conditions.
+

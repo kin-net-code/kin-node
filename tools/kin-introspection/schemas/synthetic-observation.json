@@ -1,0 +1,75 @@
+{
+  "conversationId": "00000000-0000-4000-8000-000000000001",
+  "dataClass": "synthetic",
+  "observationId": "00000000-0000-4000-8000-000000000002",
+  "purpose": "introspection-routing",
+  "schema": "kin.introspection.input/0.1",
+  "sequence": 0,
+  "signals": {
+    "budget_pressure": {
+      "source": "reported",
+      "value": 0
+    },
+    "context_pressure": {
+      "source": "reported",
+      "value": 0
+    },
+    "context_switch": {
+      "source": "reported",
+      "value": 0
+    },
+    "evidence_missing": {
+      "source": "reported",
+      "value": 1
+    },
+    "explicit_review_request": {
+      "source": "reported",
+      "value": 0
+    },
+    "explicit_uncertainty": {
+      "source": "reported",
+      "value": 0
+    },
+    "pending_dependency": {
+      "source": "reported",
+      "value": 0
+    },
+    "permission_block": {
+      "source": "reported",
+      "value": 0
+    },
+    "plan_changed": {
+      "source": "reported",
+      "value": 0
+    },
+    "repeated_failure": {
+      "source": "reported",
+      "value": 0
+    },
+    "retrieval_miss": {
+      "source": "reported",
+      "value": 0
+    },
+    "source_conflict": {
+      "source": "reported",
+      "value": 0
+    },
+    "tool_failure": {
+      "source": "reported",
+      "value": 1
+    },
+    "unassessed_outcome": {
+      "source": "reported",
+      "value": 0
+    },
+    "unsupported_action": {
+      "source": "reported",
+      "value": 0
+    },
+    "user_correction": {
+      "source": "reported",
+      "value": 0
+    }
+  },
+  "trigger": "manual"
+}

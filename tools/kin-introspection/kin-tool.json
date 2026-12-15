@@ -1,0 +1,60 @@
+{
+  "schema": "kin-tool-manifest-v1",
+  "id": "kin-introspection",
+  "name": "Kin Introspection",
+  "version": "0.1.0",
+  "status": "preview",
+  "summary": "Local synthetic observation packets, measured neural-state receipts, private bounded inspection, and context-lineage checks; no host deployment or live event delivery.",
+  "platforms": ["cpython-3.12.16-linux-x86_64", "cpython-3.12.16-wsl2"],
+  "interfaces": [
+    {
+      "kind": "service",
+      "entrypoint": "python tools/kin-introspection/service.py",
+      "documentation": "README.md"
+    },
+    {
+      "kind": "python-api",
+      "entrypoint": "service:IntrospectionService",
+      "documentation": "README.md"
+    },
+    {
+      "kind": "cli",
+      "entrypoint": "python tools/kin-introspection/inspect_log.py",
+      "documentation": "README.md"
+    }
+  ],
+  "source": {
+    "path": "tools/kin-introspection",
+    "license": "MIT",
+    "dependency_locks": ["requirements-lock.txt"]
+  },
+  "availability": {
+    "audience": "kin",
+    "requestable": true,
+    "listing": "registry/tools.json"
+  },
+  "release": {
+    "workflow": ".github/workflows/kin-introspection.yml",
+    "artifact": "kin-introspection-0.1.0-source.zip",
+    "checksum": "kin-introspection-0.1.0-source.zip.sha256",
+    "dependency_inventory": "kin-introspection.dependencies.json"
+  },
+  "security": {
+    "review": "SECURITY-REVIEW.md",
+    "network_access": "none",
+    "telemetry": "none",
+    "data_handling": "local-only",
+    "secrets_required": []
+  },
+  "capabilities": [
+    "synthetic-observation-packet-validation",
+    "measured-model-state-inspection",
+    "bounded-local-receipts",
+    "opt-in-private-jsonl-journal",
+    "readonly-live-journal-inspection",
+    "context-lineage-validation",
+    "cloudevents-envelope-formatting",
+    "mcp-tool-contract-adapter-uninstalled",
+    "mcp-wake-hint-formatting-only"
+  ]
+}

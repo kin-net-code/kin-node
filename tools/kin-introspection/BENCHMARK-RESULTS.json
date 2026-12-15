@@ -1,0 +1,1628 @@
+{
+  "date": "2026-12-15",
+  "limitations": [
+    "Rules define the structured labels, so their perfect score verifies consistency rather than semantic understanding.",
+    "The thread already uses a capable conversational model; selection can be folded into its existing turn, but this test used a separate blinded agent.",
+    "The neural model received eight synthetic training examples. Nine structured combinations are unseen; one zero-control was seen.",
+    "The LLM receives instructions and demonstrations; model scale, training and hardware are not matched.",
+    "Both RTX jobs used context 2048 and output budget 128. Compact output decoded strictly. Prompt token usage/truncation is not reported by the broker.",
+    "Latency scopes differ; local classifier timings exclude compilation/transport/persistence; RTX receipt provides load and decode durations, not network end-to-end timing.",
+    "No private conversations were used; no new models, paid services or host changes occurred."
+  ],
+  "neural": {
+    "environment": {
+      "architecture": "x86_64",
+      "device": "CPU",
+      "os": "Linux",
+      "python": "3.12.16"
+    },
+    "limitations": [
+      "Synthetic authored cases only; not deployment acceptance.",
+      "Nine unseen combinations and one separately reported training control.",
+      "Oracle features remove the conversation-understanding problem.",
+      "LLM pretraining, explicit rules and hardware are not matched."
+    ],
+    "modelDigest": "015f3cef69c710535cb1becd7a44b075bf16cf6b9b017e3064182320c452236b",
+    "naturalLanguageTested": false,
+    "results": [
+      {
+        "correct": true,
+        "durationMs": 0.072577,
+        "expected": [
+          "verify_evidence",
+          "check_permissions"
+        ],
+        "id": "s01",
+        "partition": "unseen-combination",
+        "scores": {
+          "check_permissions": 0.9712992866254763,
+          "retrieve_context": 0.00023444835369112075,
+          "review_plan": 1.864235451680985e-05,
+          "seek_clarification": 0.0004856837010873434,
+          "verify_evidence": 0.8874880804100488
+        },
+        "selected": [
+          "verify_evidence",
+          "check_permissions"
+        ]
+      },
+      {
+        "correct": false,
+        "durationMs": 0.060008,
+        "expected": [
+          "retrieve_context",
+          "seek_clarification"
+        ],
+        "id": "s02",
+        "partition": "unseen-combination",
+        "scores": {
+          "check_permissions": 0.0009005739649063966,
+          "retrieve_context": 0.642863421098201,
+          "review_plan": 0.001166656130584094,
+          "seek_clarification": 0.9747281027405311,
+          "verify_evidence": 6.9383771825699566e-06
+        },
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.056273,
+        "expected": [
+          "verify_evidence",
+          "review_plan"
+        ],
+        "id": "s03",
+        "partition": "unseen-combination",
+        "scores": {
+          "check_permissions": 3.881636621487815e-06,
+          "retrieve_context": 0.00017388756646733556,
+          "review_plan": 0.9963318438566352,
+          "seek_clarification": 0.00022064246445212393,
+          "verify_evidence": 0.9447951278299039
+        },
+        "selected": [
+          "verify_evidence",
+          "review_plan"
+        ]
+      },
+      {
+        "correct": false,
+        "durationMs": 0.055151,
+        "expected": [
+          "verify_evidence",
+          "retrieve_context"
+        ],
+        "id": "s04",
+        "partition": "unseen-combination",
+        "scores": {
+          "check_permissions": 0.03403322950790623,
+          "retrieve_context": 0.622722720072638,
+          "review_plan": 0.0008740107069963293,
+          "seek_clarification": 0.0001898238281042353,
+          "verify_evidence": 0.03473020100514765
+        },
+        "selected": []
+      },
+      {
+        "correct": false,
+        "durationMs": 0.059238,
+        "expected": [
+          "review_plan",
+          "check_permissions"
+        ],
+        "id": "s05",
+        "partition": "unseen-combination",
+        "scores": {
+          "check_permissions": 0.007979998666168123,
+          "retrieve_context": 0.0009000026241376013,
+          "review_plan": 0.22745973174137932,
+          "seek_clarification": 0.0004484592182319894,
+          "verify_evidence": 0.029025426382307554
+        },
+        "selected": []
+      },
+      {
+        "correct": false,
+        "durationMs": 0.0545,
+        "expected": [
+          "verify_evidence",
+          "seek_clarification"
+        ],
+        "id": "s06",
+        "partition": "unseen-combination",
+        "scores": {
+          "check_permissions": 0.0007023449832725765,
+          "retrieve_context": 2.6595649042732142e-05,
+          "review_plan": 0.0015179687226086589,
+          "seek_clarification": 0.7505625748447198,
+          "verify_evidence": 0.5988786571234864
+        },
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.055422,
+        "expected": [
+          "verify_evidence"
+        ],
+        "id": "s07",
+        "partition": "unseen-combination",
+        "scores": {
+          "check_permissions": 0.001208033536190513,
+          "retrieve_context": 8.638218821489943e-06,
+          "review_plan": 0.02436731456678217,
+          "seek_clarification": 0.0005200198750961808,
+          "verify_evidence": 0.9998827477509646
+        },
+        "selected": [
+          "verify_evidence"
+        ]
+      },
+      {
+        "correct": false,
+        "durationMs": 0.053379,
+        "expected": [
+          "retrieve_context",
+          "review_plan",
+          "check_permissions"
+        ],
+        "id": "s08",
+        "partition": "unseen-combination",
+        "scores": {
+          "check_permissions": 0.007915129360362727,
+          "retrieve_context": 0.9462615559412195,
+          "review_plan": 0.05844182260957069,
+          "seek_clarification": 0.0018322397469823302,
+          "verify_evidence": 3.5783513097172414e-06
+        },
+        "selected": [
+          "retrieve_context"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.134348,
+        "expected": [],
+        "id": "s09",
+        "partition": "unseen-combination",
+        "scores": {
+          "check_permissions": 0.0027201497713050843,
+          "retrieve_context": 0.007069807604952752,
+          "review_plan": 0.0017362789358757434,
+          "seek_clarification": 0.005745539940097753,
+          "verify_evidence": 0.0028046073961401304
+        },
+        "selected": []
+      },
+      {
+        "correct": true,
+        "durationMs": 0.06104,
+        "expected": [],
+        "id": "s10",
+        "partition": "training-control",
+        "scores": {
+          "check_permissions": 0.003353031425580079,
+          "retrieve_context": 0.0072801380629223785,
+          "review_plan": 0.0014770042945913512,
+          "seek_clarification": 0.005332025815230614,
+          "verify_evidence": 0.0030252704086059694
+        },
+        "selected": []
+      }
+    ],
+    "schema": "kin.introspection.benchmark-result/0.1",
+    "structured": {
+      "all": {
+        "cases": 10,
+        "exactMatchRate": 0.5,
+        "exactMatches": 5,
+        "macroF1": 0.65,
+        "microF1": 0.6666666666666666,
+        "microPrecision": 1,
+        "microRecall": 0.5,
+        "perLabel": {
+          "check_permissions": {
+            "f1": 0.5,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1,
+            "recall": 0.3333333333333333,
+            "support": 3,
+            "tp": 1
+          },
+          "retrieve_context": {
+            "f1": 0.5,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1,
+            "recall": 0.3333333333333333,
+            "support": 3,
+            "tp": 1
+          },
+          "review_plan": {
+            "f1": 0.5,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1,
+            "recall": 0.3333333333333333,
+            "support": 3,
+            "tp": 1
+          },
+          "seek_clarification": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 2,
+            "tp": 2
+          },
+          "verify_evidence": {
+            "f1": 0.75,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1,
+            "recall": 0.6,
+            "support": 5,
+            "tp": 3
+          }
+        }
+      },
+      "trainingControl": {
+        "cases": 1,
+        "exactMatchRate": 1,
+        "exactMatches": 1,
+        "macroF1": null,
+        "microF1": null,
+        "microPrecision": null,
+        "microRecall": null,
+        "perLabel": {
+          "check_permissions": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "retrieve_context": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "review_plan": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "seek_clarification": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "verify_evidence": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          }
+        }
+      },
+      "unseenCombinations": {
+        "cases": 9,
+        "exactMatchRate": 0.4444444444444444,
+        "exactMatches": 4,
+        "macroF1": 0.65,
+        "microF1": 0.6666666666666666,
+        "microPrecision": 1,
+        "microRecall": 0.5,
+        "perLabel": {
+          "check_permissions": {
+            "f1": 0.5,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1,
+            "recall": 0.3333333333333333,
+            "support": 3,
+            "tp": 1
+          },
+          "retrieve_context": {
+            "f1": 0.5,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1,
+            "recall": 0.3333333333333333,
+            "support": 3,
+            "tp": 1
+          },
+          "review_plan": {
+            "f1": 0.5,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1,
+            "recall": 0.3333333333333333,
+            "support": 3,
+            "tp": 1
+          },
+          "seek_clarification": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 2,
+            "tp": 2
+          },
+          "verify_evidence": {
+            "f1": 0.75,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1,
+            "recall": 0.6,
+            "support": 5,
+            "tp": 3
+          }
+        }
+      }
+    },
+    "structuredTestCases": 10,
+    "system": "tiny-neural-network",
+    "timing": {
+      "medianMs": 0.0577555,
+      "p95Method": "nearest-rank; only ten samples",
+      "p95Ms": 0.134348,
+      "samples": 10,
+      "scope": "forward-pass inspection plus activation; excludes compilation, training, storage and transport",
+      "warmupPasses": 1
+    },
+    "trainingExamples": 8,
+    "trainingMs": 262.572235,
+    "trainingSteps": 2400
+  },
+  "rtxBatch": {
+    "gpuReceipt": {
+      "context_length": 2048,
+      "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "eval_count": 49,
+      "eval_duration": 1013565000,
+      "load_duration": 7479490000,
+      "size": 5274117078,
+      "size_vram": 5274117078,
+      "tokens_per_second": 48.344210780759006
+    },
+    "limitations": [
+      "Broker performance and residency evidence must be collected separately.",
+      "Language probes are LLM-only; they are not an equal-input network comparison.",
+      "This is a small authored smoke test, not a calibrated or representative evaluation."
+    ],
+    "naturalLanguage": {
+      "cases": 6,
+      "exactMatchRate": 0.16666666666666666,
+      "exactMatches": 1,
+      "macroF1": 0.05714285714285714,
+      "microF1": 0.16666666666666666,
+      "microPrecision": 0.16666666666666666,
+      "microRecall": 0.16666666666666666,
+      "perLabel": {
+        "check_permissions": {
+          "f1": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "support": 1,
+          "tp": 0
+        },
+        "retrieve_context": {
+          "f1": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "support": 1,
+          "tp": 0
+        },
+        "review_plan": {
+          "f1": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "support": 1,
+          "tp": 0
+        },
+        "seek_clarification": {
+          "f1": 0.2857142857142857,
+          "fn": 0,
+          "fp": 5,
+          "precision": 0.16666666666666666,
+          "recall": 1.0,
+          "support": 1,
+          "tp": 1
+        },
+        "verify_evidence": {
+          "f1": 0.0,
+          "fn": 2,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "support": 2,
+          "tp": 0
+        }
+      }
+    },
+    "outputEncoding": "ordered-five-bit-mask",
+    "results": [
+      {
+        "correct": false,
+        "expected": [
+          "verify_evidence",
+          "check_permissions"
+        ],
+        "id": "s01",
+        "selected": []
+      },
+      {
+        "correct": false,
+        "expected": [
+          "retrieve_context",
+          "seek_clarification"
+        ],
+        "id": "s02",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [
+          "verify_evidence",
+          "review_plan"
+        ],
+        "id": "s03",
+        "selected": [
+          "verify_evidence",
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [
+          "verify_evidence",
+          "retrieve_context"
+        ],
+        "id": "s04",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [
+          "review_plan",
+          "check_permissions"
+        ],
+        "id": "s05",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [
+          "verify_evidence",
+          "seek_clarification"
+        ],
+        "id": "s06",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [
+          "verify_evidence"
+        ],
+        "id": "s07",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [
+          "retrieve_context",
+          "review_plan",
+          "check_permissions"
+        ],
+        "id": "s08",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [],
+        "id": "s09",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [],
+        "id": "s10",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [],
+        "id": "n01",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [
+          "verify_evidence"
+        ],
+        "id": "n02",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [],
+        "id": "n03",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [
+          "retrieve_context",
+          "review_plan"
+        ],
+        "id": "n04",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [
+          "seek_clarification"
+        ],
+        "id": "n05",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": false,
+        "expected": [
+          "verify_evidence",
+          "check_permissions"
+        ],
+        "id": "n06",
+        "selected": [
+          "seek_clarification"
+        ]
+      }
+    ],
+    "schema": "kin.introspection.benchmark-result/0.1",
+    "structured": {
+      "all": {
+        "cases": 10,
+        "exactMatchRate": 0.0,
+        "exactMatches": 0,
+        "macroF1": 0.1393939393939394,
+        "microF1": 0.23076923076923078,
+        "microPrecision": 0.3,
+        "microRecall": 0.1875,
+        "perLabel": {
+          "check_permissions": {
+            "f1": 0.0,
+            "fn": 3,
+            "fp": 0,
+            "precision": null,
+            "recall": 0.0,
+            "support": 3,
+            "tp": 0
+          },
+          "retrieve_context": {
+            "f1": 0.0,
+            "fn": 3,
+            "fp": 0,
+            "precision": null,
+            "recall": 0.0,
+            "support": 3,
+            "tp": 0
+          },
+          "review_plan": {
+            "f1": 0.0,
+            "fn": 3,
+            "fp": 0,
+            "precision": null,
+            "recall": 0.0,
+            "support": 3,
+            "tp": 0
+          },
+          "seek_clarification": {
+            "f1": 0.36363636363636365,
+            "fn": 0,
+            "fp": 7,
+            "precision": 0.2222222222222222,
+            "recall": 1.0,
+            "support": 2,
+            "tp": 2
+          },
+          "verify_evidence": {
+            "f1": 0.3333333333333333,
+            "fn": 4,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.2,
+            "support": 5,
+            "tp": 1
+          }
+        }
+      },
+      "trainingControl": {
+        "cases": 1,
+        "exactMatchRate": 0.0,
+        "exactMatches": 0,
+        "macroF1": 0.0,
+        "microF1": 0.0,
+        "microPrecision": 0.0,
+        "microRecall": null,
+        "perLabel": {
+          "check_permissions": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "retrieve_context": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "review_plan": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "seek_clarification": {
+            "f1": 0.0,
+            "fn": 0,
+            "fp": 1,
+            "precision": 0.0,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "verify_evidence": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          }
+        }
+      },
+      "unseenCombinations": {
+        "cases": 9,
+        "exactMatchRate": 0.0,
+        "exactMatches": 0,
+        "macroF1": 0.14666666666666667,
+        "microF1": 0.24,
+        "microPrecision": 0.3333333333333333,
+        "microRecall": 0.1875,
+        "perLabel": {
+          "check_permissions": {
+            "f1": 0.0,
+            "fn": 3,
+            "fp": 0,
+            "precision": null,
+            "recall": 0.0,
+            "support": 3,
+            "tp": 0
+          },
+          "retrieve_context": {
+            "f1": 0.0,
+            "fn": 3,
+            "fp": 0,
+            "precision": null,
+            "recall": 0.0,
+            "support": 3,
+            "tp": 0
+          },
+          "review_plan": {
+            "f1": 0.0,
+            "fn": 3,
+            "fp": 0,
+            "precision": null,
+            "recall": 0.0,
+            "support": 3,
+            "tp": 0
+          },
+          "seek_clarification": {
+            "f1": 0.4,
+            "fn": 0,
+            "fp": 6,
+            "precision": 0.25,
+            "recall": 1.0,
+            "support": 2,
+            "tp": 2
+          },
+          "verify_evidence": {
+            "f1": 0.3333333333333333,
+            "fn": 4,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.2,
+            "support": 5,
+            "tp": 1
+          }
+        }
+      }
+    },
+    "system": "small-llm-response",
+    "validation": "strict-schema-pass"
+  },
+  "rtxLanguageDiagnostic": {
+    "gpuReceipt": {
+      "context_length": 2048,
+      "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "eval_count": 16,
+      "eval_duration": 343909000,
+      "load_duration": 7369403100,
+      "size": 5274117078,
+      "size_vram": 5274117078,
+      "tokens_per_second": 46.523935110741505
+    },
+    "metrics": {
+      "cases": 6,
+      "exactMatchRate": 0.6666666666666666,
+      "exactMatches": 4,
+      "macroF1": 0.4666666666666667,
+      "microF1": 0.6,
+      "microPrecision": 0.75,
+      "microRecall": 0.5,
+      "perLabel": {
+        "check_permissions": {
+          "f1": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "support": 1,
+          "tp": 0
+        },
+        "retrieve_context": {
+          "f1": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "support": 1,
+          "tp": 0
+        },
+        "review_plan": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 1,
+          "tp": 1
+        },
+        "seek_clarification": {
+          "f1": 0.6666666666666666,
+          "fn": 0,
+          "fp": 1,
+          "precision": 0.5,
+          "recall": 1.0,
+          "support": 1,
+          "tp": 1
+        },
+        "verify_evidence": {
+          "f1": 0.6666666666666666,
+          "fn": 1,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 0.5,
+          "support": 2,
+          "tp": 1
+        }
+      }
+    },
+    "scope": "One shorter language-only diagnostic; original six cases, not a replacement for first result.",
+    "selected": {
+      "n01": [],
+      "n02": [
+        "verify_evidence"
+      ],
+      "n03": [],
+      "n04": [
+        "review_plan"
+      ],
+      "n05": [
+        "seek_clarification"
+      ],
+      "n06": [
+        "seek_clarification"
+      ]
+    }
+  },
+  "rules": {
+    "environment": {
+      "architecture": "x86_64",
+      "device": "CPU",
+      "os": "Linux",
+      "python": "3.12.16"
+    },
+    "limitations": [
+      "The expected labels are defined by these rules; perfect agreement verifies consistency only.",
+      "Oracle features must be supplied; this baseline does not understand raw conversations.",
+      "No GPU, LLM service, network or model download is required."
+    ],
+    "naturalLanguageTested": false,
+    "results": [
+      {
+        "correct": true,
+        "durationMs": 0.002484,
+        "expected": [
+          "verify_evidence",
+          "check_permissions"
+        ],
+        "id": "s01",
+        "partition": "unseen-combination",
+        "selected": [
+          "verify_evidence",
+          "check_permissions"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.001592,
+        "expected": [
+          "retrieve_context",
+          "seek_clarification"
+        ],
+        "id": "s02",
+        "partition": "unseen-combination",
+        "selected": [
+          "retrieve_context",
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.001081,
+        "expected": [
+          "verify_evidence",
+          "review_plan"
+        ],
+        "id": "s03",
+        "partition": "unseen-combination",
+        "selected": [
+          "verify_evidence",
+          "review_plan"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.000862,
+        "expected": [
+          "verify_evidence",
+          "retrieve_context"
+        ],
+        "id": "s04",
+        "partition": "unseen-combination",
+        "selected": [
+          "verify_evidence",
+          "retrieve_context"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.000731,
+        "expected": [
+          "review_plan",
+          "check_permissions"
+        ],
+        "id": "s05",
+        "partition": "unseen-combination",
+        "selected": [
+          "review_plan",
+          "check_permissions"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.000731,
+        "expected": [
+          "verify_evidence",
+          "seek_clarification"
+        ],
+        "id": "s06",
+        "partition": "unseen-combination",
+        "selected": [
+          "verify_evidence",
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.000701,
+        "expected": [
+          "verify_evidence"
+        ],
+        "id": "s07",
+        "partition": "unseen-combination",
+        "selected": [
+          "verify_evidence"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.000681,
+        "expected": [
+          "retrieve_context",
+          "review_plan",
+          "check_permissions"
+        ],
+        "id": "s08",
+        "partition": "unseen-combination",
+        "selected": [
+          "retrieve_context",
+          "review_plan",
+          "check_permissions"
+        ]
+      },
+      {
+        "correct": true,
+        "durationMs": 0.000591,
+        "expected": [],
+        "id": "s09",
+        "partition": "unseen-combination",
+        "selected": []
+      },
+      {
+        "correct": true,
+        "durationMs": 0.000631,
+        "expected": [],
+        "id": "s10",
+        "partition": "training-control",
+        "selected": []
+      }
+    ],
+    "schema": "kin.introspection.benchmark-result/0.1",
+    "structured": {
+      "all": {
+        "cases": 10,
+        "exactMatchRate": 1,
+        "exactMatches": 10,
+        "macroF1": 1,
+        "microF1": 1,
+        "microPrecision": 1,
+        "microRecall": 1,
+        "perLabel": {
+          "check_permissions": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 3,
+            "tp": 3
+          },
+          "retrieve_context": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 3,
+            "tp": 3
+          },
+          "review_plan": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 3,
+            "tp": 3
+          },
+          "seek_clarification": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 2,
+            "tp": 2
+          },
+          "verify_evidence": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 5,
+            "tp": 5
+          }
+        }
+      },
+      "trainingControl": {
+        "cases": 1,
+        "exactMatchRate": 1,
+        "exactMatches": 1,
+        "macroF1": null,
+        "microF1": null,
+        "microPrecision": null,
+        "microRecall": null,
+        "perLabel": {
+          "check_permissions": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "retrieve_context": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "review_plan": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "seek_clarification": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "verify_evidence": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          }
+        }
+      },
+      "unseenCombinations": {
+        "cases": 9,
+        "exactMatchRate": 1,
+        "exactMatches": 9,
+        "macroF1": 1,
+        "microF1": 1,
+        "microPrecision": 1,
+        "microRecall": 1,
+        "perLabel": {
+          "check_permissions": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 3,
+            "tp": 3
+          },
+          "retrieve_context": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 3,
+            "tp": 3
+          },
+          "review_plan": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 3,
+            "tp": 3
+          },
+          "seek_clarification": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 2,
+            "tp": 2
+          },
+          "verify_evidence": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "support": 5,
+            "tp": 5
+          }
+        }
+      }
+    },
+    "structuredTestCases": 10,
+    "system": "deterministic-rule-baseline",
+    "timing": {
+      "medianMs": 0.000731,
+      "p95Method": "nearest-rank; only ten samples",
+      "p95Ms": 0.002484,
+      "samples": 10,
+      "scope": "six-flag rule selection; excludes compilation, storage and transport"
+    },
+    "trainingExamples": 0,
+    "trainingSteps": 0
+  },
+  "schema": "kin.cockpit.comparison/0.1",
+  "testType": "small authored synthetic viability experiment; not broad real-conversation accuracy",
+  "textModeSelection": {
+    "limitations": [
+      "Broker performance and residency evidence must be collected separately.",
+      "Language probes are LLM-only; they are not an equal-input network comparison.",
+      "This is a small authored smoke test, not a calibrated or representative evaluation."
+    ],
+    "naturalLanguage": {
+      "cases": 6,
+      "exactMatchRate": 1.0,
+      "exactMatches": 6,
+      "macroF1": 1.0,
+      "microF1": 1.0,
+      "microPrecision": 1.0,
+      "microRecall": 1.0,
+      "perLabel": {
+        "check_permissions": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 1,
+          "tp": 1
+        },
+        "retrieve_context": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 1,
+          "tp": 1
+        },
+        "review_plan": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 1,
+          "tp": 1
+        },
+        "seek_clarification": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 1,
+          "tp": 1
+        },
+        "verify_evidence": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 2,
+          "tp": 2
+        }
+      }
+    },
+    "results": [
+      {
+        "correct": true,
+        "expected": [
+          "verify_evidence",
+          "check_permissions"
+        ],
+        "id": "s01",
+        "selected": [
+          "verify_evidence",
+          "check_permissions"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [
+          "retrieve_context",
+          "seek_clarification"
+        ],
+        "id": "s02",
+        "selected": [
+          "retrieve_context",
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [
+          "verify_evidence",
+          "review_plan"
+        ],
+        "id": "s03",
+        "selected": [
+          "verify_evidence",
+          "review_plan"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [
+          "verify_evidence",
+          "retrieve_context"
+        ],
+        "id": "s04",
+        "selected": [
+          "verify_evidence",
+          "retrieve_context"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [
+          "review_plan",
+          "check_permissions"
+        ],
+        "id": "s05",
+        "selected": [
+          "review_plan",
+          "check_permissions"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [
+          "verify_evidence",
+          "seek_clarification"
+        ],
+        "id": "s06",
+        "selected": [
+          "verify_evidence",
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [
+          "verify_evidence"
+        ],
+        "id": "s07",
+        "selected": [
+          "verify_evidence"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [
+          "retrieve_context",
+          "review_plan",
+          "check_permissions"
+        ],
+        "id": "s08",
+        "selected": [
+          "retrieve_context",
+          "review_plan",
+          "check_permissions"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [],
+        "id": "s09",
+        "selected": []
+      },
+      {
+        "correct": true,
+        "expected": [],
+        "id": "s10",
+        "selected": []
+      },
+      {
+        "correct": true,
+        "expected": [],
+        "id": "n01",
+        "selected": []
+      },
+      {
+        "correct": true,
+        "expected": [
+          "verify_evidence"
+        ],
+        "id": "n02",
+        "selected": [
+          "verify_evidence"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [],
+        "id": "n03",
+        "selected": []
+      },
+      {
+        "correct": true,
+        "expected": [
+          "retrieve_context",
+          "review_plan"
+        ],
+        "id": "n04",
+        "selected": [
+          "retrieve_context",
+          "review_plan"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [
+          "seek_clarification"
+        ],
+        "id": "n05",
+        "selected": [
+          "seek_clarification"
+        ]
+      },
+      {
+        "correct": true,
+        "expected": [
+          "verify_evidence",
+          "check_permissions"
+        ],
+        "id": "n06",
+        "selected": [
+          "verify_evidence",
+          "check_permissions"
+        ]
+      }
+    ],
+    "schema": "kin.introspection.benchmark-result/0.1",
+    "scope": "One fresh same-model agent; read only mode catalog plus blinded synthetic cases. No extra classifier service.",
+    "structured": {
+      "all": {
+        "cases": 10,
+        "exactMatchRate": 1.0,
+        "exactMatches": 10,
+        "macroF1": 1.0,
+        "microF1": 1.0,
+        "microPrecision": 1.0,
+        "microRecall": 1.0,
+        "perLabel": {
+          "check_permissions": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 3,
+            "tp": 3
+          },
+          "retrieve_context": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 3,
+            "tp": 3
+          },
+          "review_plan": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 3,
+            "tp": 3
+          },
+          "seek_clarification": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 2,
+            "tp": 2
+          },
+          "verify_evidence": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 5,
+            "tp": 5
+          }
+        }
+      },
+      "trainingControl": {
+        "cases": 1,
+        "exactMatchRate": 1.0,
+        "exactMatches": 1,
+        "macroF1": null,
+        "microF1": null,
+        "microPrecision": null,
+        "microRecall": null,
+        "perLabel": {
+          "check_permissions": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "retrieve_context": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "review_plan": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "seek_clarification": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          },
+          "verify_evidence": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "support": 0,
+            "tp": 0
+          }
+        }
+      },
+      "unseenCombinations": {
+        "cases": 9,
+        "exactMatchRate": 1.0,
+        "exactMatches": 9,
+        "macroF1": 1.0,
+        "microF1": 1.0,
+        "microPrecision": 1.0,
+        "microRecall": 1.0,
+        "perLabel": {
+          "check_permissions": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 3,
+            "tp": 3
+          },
+          "retrieve_context": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 3,
+            "tp": 3
+          },
+          "review_plan": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 3,
+            "tp": 3
+          },
+          "seek_clarification": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 2,
+            "tp": 2
+          },
+          "verify_evidence": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 5,
+            "tp": 5
+          }
+        }
+      }
+    },
+    "system": "conversation-thread-selecting-text-blocks",
+    "validation": "strict-schema-pass"
+  }
+}

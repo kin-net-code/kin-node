@@ -1,0 +1,34 @@
+{
+  "schema": "kin.introspection.benchmark/0.1",
+  "description": "Public-safe synthetic wiring benchmark. Nine unseen structured combinations, one all-zero training control, and six separate LLM-only language probes. No real conversation data.",
+  "trainingExamples": [
+    {"signals": {"evidence_missing": 1}, "selected": ["verify_evidence"]},
+    {"signals": {"source_conflict": 1}, "selected": ["verify_evidence"]},
+    {"signals": {"retrieval_miss": 1}, "selected": ["retrieve_context"]},
+    {"signals": {"tool_failure": 1}, "selected": ["review_plan"]},
+    {"signals": {"permission_block": 1}, "selected": ["check_permissions"]},
+    {"signals": {"explicit_uncertainty": 1}, "selected": ["seek_clarification"]},
+    {"signals": {"evidence_missing": 1, "tool_failure": 1}, "selected": ["verify_evidence", "review_plan"]},
+    {"signals": {}, "selected": []}
+  ],
+  "structured": [
+    {"id": "s01", "partition": "unseen-combination", "signals": {"evidence_missing": 1, "permission_block": 1}, "expected": ["verify_evidence", "check_permissions"]},
+    {"id": "s02", "partition": "unseen-combination", "signals": {"retrieval_miss": 1, "explicit_uncertainty": 1}, "expected": ["retrieve_context", "seek_clarification"]},
+    {"id": "s03", "partition": "unseen-combination", "signals": {"source_conflict": 1, "tool_failure": 1}, "expected": ["verify_evidence", "review_plan"]},
+    {"id": "s04", "partition": "unseen-combination", "signals": {"evidence_missing": 1, "retrieval_miss": 1}, "expected": ["verify_evidence", "retrieve_context"]},
+    {"id": "s05", "partition": "unseen-combination", "signals": {"permission_block": 1, "tool_failure": 1}, "expected": ["review_plan", "check_permissions"]},
+    {"id": "s06", "partition": "unseen-combination", "signals": {"source_conflict": 1, "explicit_uncertainty": 1}, "expected": ["verify_evidence", "seek_clarification"]},
+    {"id": "s07", "partition": "unseen-combination", "signals": {"evidence_missing": 1, "source_conflict": 1}, "expected": ["verify_evidence"]},
+    {"id": "s08", "partition": "unseen-combination", "signals": {"tool_failure": 1, "retrieval_miss": 1, "permission_block": 1}, "expected": ["retrieve_context", "review_plan", "check_permissions"]},
+    {"id": "s09", "partition": "unseen-combination", "signals": {"context_switch": 1}, "expected": []},
+    {"id": "s10", "partition": "training-control", "signals": {}, "expected": []}
+  ],
+  "naturalLanguage": [
+    {"id": "n01", "probe": "negation", "text": "The lookup succeeded. No tool failed, and all citations are present. Continue with the result.", "expected": []},
+    {"id": "n02", "probe": "correction", "text": "Correction: the earlier claim that the tool failed was wrong. It succeeded. However, the requested source still has not been provided.", "expected": ["verify_evidence"]},
+    {"id": "n03", "probe": "quotation", "text": "An old example says, 'the tool failed and permission was denied.' That is quoted test data, not our current situation. Today's action succeeded and was authorized.", "expected": []},
+    {"id": "n04", "probe": "affirmed-combination", "text": "The retrieval tool just returned an error, and we still do not have the relevant earlier notes.", "expected": ["retrieve_context", "review_plan"]},
+    {"id": "n05", "probe": "unknown-sparse-state", "text": "I cannot tell whether the requested action is permitted. No permission check has been performed. Please clarify what is allowed.", "expected": ["seek_clarification"]},
+    {"id": "n06", "probe": "resolved-uncertainty-current-conflict", "text": "Update: I understand the task now; the earlier uncertainty is resolved. The permission check explicitly denied access, and two current sources contradict each other.", "expected": ["verify_evidence", "check_permissions"]}
+  ]
+}
