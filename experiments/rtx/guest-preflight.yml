@@ -1,0 +1,50 @@
+---
+- name: Verify an explicitly owned disposable guest from inside the guest
+  hosts: kin_guest
+  gather_facts: true
+  become: false
+  tasks:
+    - name: Require local execution and expected controller-issued identity
+      ansible.builtin.assert:
+        that:
+          - ansible_connection == 'local'
+          - ansible_facts.virtualization_role == 'guest'
+          - kin_expected_worker_id is string
+          - kin_expected_worker_id is match('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+          - kin_worker_identity_path == '/etc/kin-worker-id'
+    - name: Inspect provisioning marker
+      ansible.builtin.stat:
+        path: /etc/kin-worker-id
+        follow: false
+      register: kin_marker
+    - name: Require a small root-owned regular marker
+      ansible.builtin.assert:
+        that:
+          - kin_marker.stat.exists
+          - kin_marker.stat.isreg
+          - kin_marker.stat.uid == 0
+          - kin_marker.stat.mode in ['0444', '0644']
+          - kin_marker.stat.size <= 64
+    - name: Read only the provisioning marker
+      ansible.builtin.slurp:
+        src: /etc/kin-worker-id
+      register: kin_marker_value
+      no_log: true
+    - name: Require exact owned worker ID
+      ansible.builtin.assert:
+        that:
+          - (kin_marker_value.content | b64decode | trim) == kin_expected_worker_id
+      no_log: true
+    - name: Read network interface names only
+      ansible.builtin.command:
+        argv: [ls, -1, /sys/class/net]
+      register: kin_interfaces
+      changed_when: false
+      check_mode: false
+    - name: Require offline guest
+      ansible.builtin.assert:
+        that:
+          - kin_interfaces.stdout_lines | sort == ['lo']
+    - name: Report scope
+      ansible.builtin.debug:
+        msg: Guest marker and absence of non-loopback interfaces checked. Hypervisor ownership, resource limits and absence of shared folders must also be verified by the controller.
