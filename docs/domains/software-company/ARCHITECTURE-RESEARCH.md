@@ -174,3 +174,27 @@ This note uses current official documentation and local design reasoning.
 No live account access, persistence, model suitability, isolation, cost or
 cross-provider portability has been accepted. Those unknowns are recorded in
 the product brief rather than replaced by deployment promises.
+
+## Watchdog integration contract
+
+The dispatcher must attach an external watchdog to each owned worker. Enforce
+wall time independently of heartbeat/progress traffic and receipt I/O; track
+heartbeat timeout, claimed-progress idle, cancellation, exit and output bounds
+separately. Worker assertions are not verified progress. Kill only a currently
+owned execution identity/process group, retaining its ownership anchor through
+cleanup; never act on a stale receipt PID.
+
+Bound private lifecycle metadata and optional separately retained untrusted
+stdout/stderr. Keep run/attempt IDs, context/runtime identity, timings, terminal
+reason, last liveness/claimed progress and artifact receipts. Persist state and
+partial outputs; storage failure must not skip cleanup or become a success
+claim. A supervisor's own death leaves possible orphan/effect uncertainty and
+requires host/provider fencing and reconciliation before replay. Timer expiry
+is not rollback, product acceptance or exactly-once execution.
+
+A local POSIX experiment now exercises these mechanics with synthetic children.
+Its process groups are not hostile-code isolation; escaped sessions and remote
+effects remain outside that boundary. Production must establish state custody,
+aggregate retention, service recovery and the equivalent HF/provider lifecycle.
+The worker termination deadline is distinct from a bound on blocked storage or
+supervisor return time. No universal dispatch integration is claimed yet.

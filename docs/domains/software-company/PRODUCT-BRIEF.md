@@ -159,3 +159,19 @@ No delivery date or spending commitment is invented.
 
 See [ARCHITECTURE-RESEARCH.md](ARCHITECTURE-RESEARCH.md) for the proposed contracts,
 manifest and current primary-source comparisons.
+
+## Required task supervision and audit
+
+Every dispatched task requires a supervisor outside its worker: an unconditional
+wall deadline, separate heartbeat and progress-idle limits, bounded output and
+cancellation. Heartbeat is liveness, not progress; worker progress claims remain
+labelled as claims unless independently verified. No heartbeat or claim extends
+the hard worker deadline.
+
+Retain private bounded lifecycle logs and durable receipts linking run/attempt,
+context/runtime, timings, state/reason, last liveness/progress and partial artifacts.
+Exclude credentials, command arguments and raw private content from structured
+logs. Supervisor loss or uncertain effects require fencing/reconciliation before
+retry; no exactly-once or rollback claim follows from a timeout. Deployment
+acceptance must prove this path supervises every actual dispatched task. The
+local POSIX prototype and synthetic tests are component evidence only.
