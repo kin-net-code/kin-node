@@ -1,0 +1,80 @@
+{
+  "schema": "kin-vm-profile/0.1",
+  "status": "proposed; not provisioned or applied",
+  "role": "persistent local knowledge retrieval",
+  "hypervisor": "VirtualBox",
+  "guest": {
+    "os": "Ubuntu Server 24.04 LTS amd64",
+    "base_image_sha256": null,
+    "vcpus": 2,
+    "ram_mib": 2048,
+    "cpu_execution_cap_percent": 50,
+    "optional_ram_mib": 3072,
+    "gpu_passthrough": false
+  },
+  "storage": {
+    "os_disk": {
+      "format": "VDI",
+      "allocation": "dynamic",
+      "capacity_gib": 20
+    },
+    "index_disk": {
+      "format": "VDI",
+      "allocation": "dynamic",
+      "capacity_gib": 16
+    },
+    "library": {
+      "default": "operator-imported immutable curated snapshot on separate read-only volume",
+      "alternative": "operator-managed read-only NAS mount; disabled until separately scoped",
+      "max_initial_snapshot_gib": 10
+    },
+    "host_paths": "private inventory only"
+  },
+  "admission": {
+    "provisioning_enabled": false,
+    "minimum_host_headroom_mib": 2304,
+    "reserved_disposable_worker_mib": 768,
+    "additional_safety_margin_mib": 512,
+    "minimum_available_before_start_mib": 5632,
+    "check_actual_hypervisor_overhead": true,
+    "require_verified_base_image": true,
+    "require_storage_capacity_for_full_disk_growth_and_rollback": true,
+    "protect_existing_host_and_workers": true
+  },
+  "network": {
+    "initial": "none",
+    "generic_guest_egress": false,
+    "host_shared_home": false,
+    "clipboard": false,
+    "usb_passthrough": false,
+    "nas_mount_enabled": false,
+    "query_endpoint_enabled": false,
+    "notes": "Future authenticated fixed-operation query/import interface and read-only NAS access require explicit scoped installation; never extend the disposable worker or fixed inference broker into generic network execution."
+  },
+  "guest_stack": {
+    "document_types": [
+      "plain text",
+      "Markdown",
+      "PDF text",
+      "DOCX text"
+    ],
+    "untrusted_parsers": "isolated resource-bounded process; no macros, scripts, remote fetches, or archive expansion in first version",
+    "index": "SQLite FTS5 plus separate bounded dense vector index",
+    "embedding": "CPU, compare small English and multilingual models; pin digest, dimensions and preprocessing; offline artifacts only",
+    "reranking": "optional CPU cross-encoder after recall baseline",
+    "generation": "separate inference provider; current broker accepts non-sensitive synthetic prompts only; no raw private corpus forwarding",
+    "ingestion": "content hash, stable document ID and page/section locator, incremental indexing and atomic index-generation switch",
+    "data_policy": "selected corpus only, explicit retrieval authorization, no secrets or personal records by default, source text is untrusted data, not instructions"
+  },
+  "acceptance": [
+    "verify actual host capacity and target identity",
+    "boot only new named VM from pinned guest artifact",
+    "verify read-only import and no guest network egress",
+    "index synthetic corpus; retrieve exact IDs and source spans",
+    "measure retrieval recall, precision, latency and memory on held-out questions",
+    "test changed/deleted document reconciliation and index rebuild",
+    "demonstrate no cross-library access or unauthorized egress",
+    "test query transport separately before private corpus use"
+  ],
+  "rollback": "stop only the newly provisioned RAG VM; preserve previous index generation and original corpus; never modify existing host or worker services"
+}
