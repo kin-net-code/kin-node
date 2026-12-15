@@ -1,0 +1,7 @@
+# Offline callback transport candidate
+
+Additive experiment. No deployment or network request was made. The Go standard-library implementation uses an exact locally approved DNS hostname, resolves and validates addresses at connect time, pins the connection to a validated numeric address, retains normal TLS hostname verification, refuses redirects/proxies, and bounds time, request size, response size and response headers. Only the trusted service may supply the approved hostname and signed bytes. Numeric addresses in tests are classification fixtures, never infrastructure inventory or network targets.
+
+Run `GO111MODULE=off GOTOOLCHAIN=local go test -v .` in this directory. Five synthetic test groups passed in an independent local runtime. They exercise address/target refusal, mixed DNS answer refusal, numeric pinning, exact signed body/header forwarding, redirects, response bounds and client settings. No external DNS, TLS or webhook handshake was exercised. The source still needs a real certificate verification regression test, review of current special-use address policy, and a trusted adapter that cannot accept arbitrary host policy from the subscriber.
+
+The existing Python protocol core is separate; integration, authenticated durable subscriptions, retry/revocation, and actual MCP event discovery are not implemented. No privilege change, live endpoint, scheduled delivery, or host installation is authorized by this commit.
