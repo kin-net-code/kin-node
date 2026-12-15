@@ -1,0 +1,22 @@
+# Copy outside the public checkout and edit locally. No real addresses or secrets here.
+all:
+  children:
+    kin_stable:
+      hosts:
+        stable:
+          ansible_connection: local
+      vars:
+        kin_expected_distribution: Ubuntu
+        kin_expected_release: "26.04"
+        # Operator-owned runtime endpoint, not a prompt-controlled URL.
+        kin_ollama_address: ""
+        kin_ollama_port: 11434
+        kin_ollama_probe_enabled: false
+    kin_guest:
+      hosts:
+        owned_guest:
+          ansible_connection: local
+      vars:
+        # Supply from the controller's owned-VM receipt before running guest checks.
+        kin_expected_worker_id: ""
+        kin_worker_identity_path: /etc/kin-worker-id
