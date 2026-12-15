@@ -25,10 +25,15 @@
     },
     "library": {
       "default": "operator-imported immutable curated snapshot on separate read-only volume",
-      "alternative": "operator-managed read-only NAS mount; disabled until separately scoped",
+      "alternative": "operator-managed read-only host snapshot share or NAS mount; disabled until separately scoped",
       "max_initial_snapshot_gib": 10
     },
-    "host_paths": "private inventory only"
+    "host_paths": "private inventory only",
+    "model_library": {
+      "profile": "storage-profile.json",
+      "access": "per-VM approved read-only artifact export after isolation checks; no shared writable runtime store",
+      "mount_enabled": false
+    }
   },
   "admission": {
     "provisioning_enabled": false,
