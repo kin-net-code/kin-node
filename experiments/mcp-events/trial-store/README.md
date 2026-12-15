@@ -4,8 +4,8 @@ The smallest useful baseline is one SQLite row for one reserved job, one
 authenticated owner, one subscription and one terminal receipt. No message
 bus, model classifier, generic callback dispatcher or always-running process.
 
-Run PYTHONDONTWRITEBYTECODE=1 python -m unittest -v in this directory.
-12 simulated tests passed with Python 3.13.5; no network was used. Tests cover
+Run PYTHONPATH=.. PYTHONDONTWRITEBYTECODE=1 python -m unittest -v in this directory.
+14 simulated tests passed with Python 3.13.5 (12 store and two protocol integration tests); no network was used. The integration tests exercise signed challenge, rejected echo, exact event retry with a fresh signature, reopen and unsubscribe, using the real protocol core and a fake receiver. Tests cover
 reopen, exact-event deduplication, retry bounds, interrupted attempts, expiry,
 ownership, revocation, access loss, minimized event schema and private modes.
 
