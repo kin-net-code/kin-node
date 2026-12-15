@@ -1,0 +1,51 @@
+---
+- name: Inspect the stable host without changing it
+  hosts: kin_stable
+  gather_facts: true
+  become: false
+  tasks:
+    - name: Require the intended local platform
+      ansible.builtin.assert:
+        that:
+          - ansible_connection == 'local'
+          - ansible_facts.distribution == kin_expected_distribution
+          - ansible_facts.distribution_version == kin_expected_release
+    - name: Inspect only approved user-service status fields
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - show
+          - "{{ item }}"
+          - --property=LoadState
+          - --property=ActiveState
+          - --property=SubState
+      loop:
+        - kin-access-tunnel.service
+        - kin-node-host.service
+        - kin-worker-controller.service
+        - kin-codex-controller.service
+      register: kin_services
+      changed_when: false
+      check_mode: false
+    - name: Require loaded and running services
+      ansible.builtin.assert:
+        that:
+          - "'LoadState=loaded' in item.stdout_lines"
+          - "'ActiveState=active' in item.stdout_lines"
+          - "'SubState=running' in item.stdout_lines"
+      loop: "{{ kin_services.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+    - name: Check opt-in endpoint configuration only
+      ansible.builtin.assert:
+        that:
+          - kin_ollama_address is string
+          - kin_ollama_address | length > 0
+          - kin_ollama_port | int == 11434
+        quiet: true
+      no_log: true
+      when: kin_ollama_probe_enabled | bool
+    - name: Report preflight scope
+      ansible.builtin.debug:
+        msg: Host service state checked. No network probe, installation, secret inspection or service change was performed.
