@@ -1,0 +1,23 @@
+{
+  "schema": "kin-sovereign-storage/0.1",
+  "status": "proposed; paths illustrative, not created or observed",
+  "host_root": "operator-selected filesystem on VM host; suggested /srv/kin-library",
+  "initial_reserve_gib": 100,
+  "reserve_note": "planning allocation, not measured free space; check full VM disk growth and existing host reserve separately",
+  "layout": {
+    "models/artifacts": "canonical immutable model files or complete runtime-native packages, by content digest; include tokenizer, templates and multimodal sidecars when applicable",
+    "models/manifests": "source, revision, exact digest, format, license, quantization, compatibility and verified installation receipts",
+    "models/staging": "single authorized writer only; incomplete downloads never exposed as installed artifacts",
+    "corpus/snapshots": "separate curated library snapshots, explicit per-VM admission",
+    "vm-images": "separate pinned bootable guest images; no existing VM disks adopted as base images",
+    "vm-state": "separate owned writable VM disks and index state; not exported as a shared folder"
+  },
+  "consumers": {
+    "rag_vm": "only approved model artifacts and selected corpus snapshot; individually scoped read-only export, no global VirtualBox share; Guest Additions and mount isolation verified before use; initial offline boot has no shares",
+    "disposable_worker": "unchanged: no shares or network",
+    "rtx_runtime": "retain existing Ollama local store; stage verified model packages from canonical library to a bounded local runtime cache, no shared writable Ollama store; no cache eviction or service restart during current acceptance work"
+  },
+  "transfer": "one authorized downloader writes staging, verifies publisher/revision/license and hashes, atomically publishes approved complete artifacts; consumer imports locally or uses verified read-only artifacts when runtime supports them; no downloads performed",
+  "network": "no new SMB/NFS exports, generic network proxy, credentials or NAS mount by this definition",
+  "git": "catalogues, schemas, scripts and synthetic fixtures only; no weights, private paths, inventory or corpus"
+}
