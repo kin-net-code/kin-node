@@ -1,0 +1,141 @@
+{
+  "schema": "kin-model-library-plan/0.1",
+  "status": "candidate catalogue; not downloaded, installed or qualified by this change",
+  "registry_sizes_observed": "2026-12-15",
+  "size_units": "approximate decimal GB; disk download sizes not actual VRAM use",
+  "policy": {
+    "existing_models": "preserve; inventory and verify digests before pulling; do not overwrite existing tags",
+    "install": "owner-controlled local Ollama pull, sequential only, no paid services, stop on first error or insufficient disk; verify runtime compatibility, license, actual digest and local residency",
+    "runtime": "no broker policy changes; candidate admission requires exact digest, fixed permitted model IDs and explicit separate authorization; one generator at a time; begin at 2048 context; no private corpus on current non-sensitive-only inference lane",
+    "embedding": "each model/version gets independent index; compare against lexical baseline; never mix vectors across model revisions",
+    "large_models": "deferred"
+  },
+  "models": [
+    {
+      "tag": "qwen3:8b",
+      "gb": 5.2,
+      "phase": 0,
+      "placement": "RTX",
+      "kind": "generator",
+      "purpose": "existing reference for cognitive regression; preserve installed digest",
+      "source": "https://ollama.com/library/qwen3"
+    },
+    {
+      "tag": "qwen3:0.6b",
+      "gb": 0.523,
+      "phase": 1,
+      "placement": "RTX/CPU trial",
+      "kind": "generator",
+      "purpose": "cheap classification, tagging and routing; test minimum useful intelligence",
+      "source": "https://ollama.com/library/qwen3"
+    },
+    {
+      "tag": "granite4:3b",
+      "gb": 2.1,
+      "phase": 1,
+      "placement": "RTX/CPU trial",
+      "kind": "generator",
+      "purpose": "instruction following, business-document extraction and structured outputs",
+      "source": "https://ollama.com/library/granite4"
+    },
+    {
+      "tag": "qwen3.5:4b-q4_K_M",
+      "gb": 3.3,
+      "phase": 1,
+      "placement": "RTX",
+      "kind": "generator",
+      "purpose": "modern general-purpose challenger, multimodal document interpretation subject to interface support",
+      "source": "https://ollama.com/library/qwen3.5/tags"
+    },
+    {
+      "tag": "olmo-3:7b-think",
+      "gb": 4.5,
+      "phase": 1,
+      "placement": "RTX",
+      "kind": "generator",
+      "purpose": "independent reasoning family with transparent training materials; compare reasoning cost and correctness",
+      "source": "https://ollama.com/library/olmo-3:7b-think"
+    },
+    {
+      "tag": "qwen2.5-coder:7b",
+      "gb": 4.7,
+      "phase": 1,
+      "placement": "RTX",
+      "kind": "generator",
+      "purpose": "code generation, patch review and code reasoning",
+      "source": "https://ollama.com/library/qwen2.5-coder:7b"
+    },
+    {
+      "tag": "nomic-embed-text:v1.5",
+      "gb": 0.274,
+      "phase": 1,
+      "placement": "RAG CPU VM",
+      "kind": "embedding",
+      "purpose": "small dense retrieval baseline",
+      "source": "https://ollama.com/library/nomic-embed-text"
+    },
+    {
+      "tag": "qwen3-embedding:0.6b",
+      "gb": 0.639,
+      "phase": 1,
+      "placement": "RAG CPU VM",
+      "kind": "embedding",
+      "purpose": "multilingual and technical/code retrieval challenger",
+      "source": "https://ollama.com/library/qwen3-embedding"
+    },
+    {
+      "tag": "ministral-3:3b",
+      "gb": 3,
+      "phase": 2,
+      "placement": "RTX",
+      "kind": "generator",
+      "purpose": "distinct Mistral family, compact instruction and multilingual/vision tasks",
+      "source": "https://ollama.com/library/ministral-3"
+    },
+    {
+      "tag": "gemma3:4b",
+      "gb": 3.4,
+      "phase": 2,
+      "placement": "RTX",
+      "kind": "generator",
+      "purpose": "distinct Google family, text and image interpretation",
+      "source": "https://ollama.com/library/gemma3"
+    },
+    {
+      "tag": "llama3.1:8b",
+      "gb": 4.9,
+      "phase": 2,
+      "placement": "RTX",
+      "kind": "generator",
+      "purpose": "established Meta-family baseline for cross-model comparison",
+      "source": "https://ollama.com/library/llama3.1"
+    },
+    {
+      "tag": "embeddinggemma:300m",
+      "gb": 0.622,
+      "phase": 2,
+      "placement": "RAG CPU VM",
+      "kind": "embedding",
+      "purpose": "compact multilingual retrieval challenger",
+      "source": "https://ollama.com/library/embeddinggemma"
+    },
+    {
+      "tag": "qwen3.5:9b-q4_K_M",
+      "gb": 6.6,
+      "phase": null,
+      "placement": "RTX capacity trial only",
+      "kind": "generator",
+      "purpose": "high-end challenger; borderline fit once KV cache and runtime overhead are included",
+      "source": "https://ollama.com/library/qwen3.5/tags"
+    },
+    {
+      "tag": "qwen3.6:35b",
+      "gb": 23,
+      "phase": null,
+      "placement": "larger future host only",
+      "kind": "generator",
+      "purpose": "preserve any existing local artifact; no new pull or load by default",
+      "source": "https://ollama.com/library/qwen3.6"
+    }
+  ]
+}
