@@ -1,0 +1,114 @@
+---
+# Read-only. Run under the intended local, non-root VirtualBox owner.
+# Supply private inventory values outside Git. No VM creation or image fetch.
+- name: Preflight the fixed RAG VM and sovereign model store
+  hosts: kin_stable
+  connection: local
+  gather_facts: true
+  become: false
+  vars:
+    rag_name: kin-rag-v1
+    rag_ram_required_mib: 5632
+    rag_disk_required_gib: 136
+  tasks:
+    - name: Require one local non-root Linux host
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - ansible_connection == 'local'
+          - ansible_facts.system == 'Linux'
+          - ansible_facts.user_uid | int != 0
+          - ansible_facts.processor_vcpus | int >= 2
+    - name: Require explicit private inventory
+      ansible.builtin.assert:
+        that:
+          - kin_rag_host_root is defined
+          - kin_rag_base_vdi is defined
+          - kin_rag_base_sha256 is defined
+          - kin_rag_host_root is string
+          - kin_rag_base_vdi is string
+          - kin_rag_base_sha256 is match('^[0-9a-f]{64}$')
+        quiet: true
+      no_log: true
+    - name: Check capacity, paths and exact boot image identity without mutation
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -c
+          - |
+            import hashlib, json, pathlib, shutil, stat, sys
+            root, image, digest = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+            if not root.is_absolute() or not image.is_absolute():
+                raise SystemExit("absolute private paths required")
+            if root.resolve(strict=True) != root or image.resolve(strict=True) != image:
+                raise SystemExit("symlink or noncanonical path refused")
+            if not root.is_dir() or not stat.S_ISREG(image.stat().st_mode):
+                raise SystemExit("existing storage directory and regular base image required")
+            if image.suffix.lower() != ".vdi":
+                raise SystemExit("a pinned standalone bootable VDI is required")
+            if (root / "vm-state" / "kin-rag-v1").exists():
+                raise SystemExit("target path collision; inspect rather than replay")
+            if (root / "vm-state" / "kin-rag-v1").is_symlink():
+                raise SystemExit("target symlink refused")
+            if (root / "vm-state").is_symlink():
+                raise SystemExit("VM state directory symlink refused")
+            mem = int(next(line.split()[1] for line in pathlib.Path("/proc/meminfo").read_text().splitlines() if line.startswith("MemAvailable:"))) // 1024
+            free = shutil.disk_usage(root).free // (1024 ** 3)
+            if (root / "vm-state").exists():
+                free = min(free, shutil.disk_usage(root / "vm-state").free // (1024 ** 3))
+            if mem < int(sys.argv[4]) or free < int(sys.argv[5]):
+                raise SystemExit("insufficient conservative host capacity")
+            h = hashlib.sha256()
+            with image.open("rb") as f:
+                for block in iter(lambda: f.read(1024 * 1024), b""):
+                    h.update(block)
+            if h.hexdigest() != digest:
+                raise SystemExit("boot image digest mismatch")
+            print(json.dumps({"available_mib": mem, "free_gib": free, "base_image_digest_match": True}))
+          - "{{ kin_rag_host_root }}"
+          - "{{ kin_rag_base_vdi }}"
+          - "{{ kin_rag_base_sha256 }}"
+          - "{{ rag_ram_required_mib }}"
+          - "{{ rag_disk_required_gib }}"
+      changed_when: false
+      check_mode: false
+      register: rag_capacity
+      no_log: true
+    - name: Inspect local VirtualBox version
+      ansible.builtin.command:
+        argv: [VBoxManage, --version]
+      changed_when: false
+      check_mode: false
+      register: rag_vbox_version
+    - name: Require supported hypervisor major version
+      ansible.builtin.assert:
+        that:
+          - rag_vbox_version.stdout is match('^7\\.')
+    - name: Inspect registered VMs without exposing their identities
+      ansible.builtin.command:
+        argv: [VBoxManage, list, vms]
+      changed_when: false
+      check_mode: false
+      register: rag_vms
+      no_log: true
+    - name: Require a new target and no existing running guests
+      ansible.builtin.command:
+        argv: [VBoxManage, list, runningvms]
+      changed_when: false
+      check_mode: false
+      register: rag_running
+      no_log: true
+    - name: Refuse collision or concurrent guest activity during first provision
+      ansible.builtin.assert:
+        that:
+          - ('"' ~ rag_name ~ '"') not in rag_vms.stdout
+          - rag_running.stdout | trim | length == 0
+        quiet: true
+      no_log: true
+    - name: Return bounded preflight receipt
+      ansible.builtin.debug:
+        msg:
+          capacity: "{{ rag_capacity.stdout | from_json }}"
+          virtualbox_version: "{{ rag_vbox_version.stdout | trim }}"
+          state: "PREFLIGHT_ONLY"
+          remaining_gates: "Verify standalone VDI provenance, effective hypervisor ownership, full VM configuration and authorized fixed-profile provisioning operator."
