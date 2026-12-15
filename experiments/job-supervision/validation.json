@@ -1,0 +1,31 @@
+{
+  "schema": "job-supervision.validation/1",
+  "command": "python3 -B -m unittest -v",
+  "exit_code": 0,
+  "tests": 16,
+  "elapsed_test_seconds": 2.411,
+  "scope": "Trusted synthetic local child fixtures only; no host services or HF/network jobs.",
+  "review_fixes": [
+    "Audit failure cannot precede/skip owned child cleanup.",
+    "Grace sleep clamps remaining time.",
+    "Parent state directory fsynced before spawning.",
+    "Deadline thread enforces worker termination while main receipt I/O blocks."
+  ],
+  "audit_binding_followup": {
+    "additional_tests": 4,
+    "checks": [
+      "Exact initial receipt inspected before spawn; links preserved in terminal receipt and every event.",
+      "Canonical authority UUID/digest references and maximum-length request handles accepted.",
+      "Invalid, non-primitive and oversized links rejected before state-directory creation or spawn.",
+      "Omitted binding explicitly unbound; verification not performed."
+    ],
+    "independent_review": "Read-only reviewer found no blocker and confirmed deadline/monitoring/cleanup tail byte-identical to pre-change capture. Root independently ran all 16 tests successfully and reviewed against its pinned source."
+  },
+  "not_claimed": [
+    "Deployment or universal dispatcher integration",
+    "Security sandbox or escaped-session cleanup",
+    "Remote effect cancellation or exactly-once retry",
+    "Hard real-time supervisor return or durable receipt after supervisor death",
+    "Authentication, grant verification, digest recomputation or proof of worker context delivery from audit references"
+  ]
+}

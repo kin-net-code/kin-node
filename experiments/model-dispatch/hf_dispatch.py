@@ -93,11 +93,41 @@ class Plan:
 
 @dataclass(frozen=True)
 class Permit:
-    """Returned by a protected external spend + data-egress gate, never a task."""
+    """Protected gate result; refs identify nonsecret records, never bearer data."""
     request_digest: str
     reservation_ref: str
     egress_ref: str
     expires_at: float
+
+
+def _correlation_ref(value):
+    """Bounded opaque-reference syntax; the trusted issuer ensures nonsecrecy."""
+    if type(value) is not str or not 1 <= len(value) <= 71:
+        return False
+    if re.fullmatch(r"sha256:[0-9a-f]{64}", value):
+        return True
+    if value.startswith("urn:uuid:"):
+        raw = value[9:]
+        try:
+            return str(uuid.UUID(raw)) == raw
+        except ValueError:
+            return False
+    return False
+
+
+def _authority_record(permit, plan, now):
+    """Validate and snapshot before any permit-controlled value is serialized."""
+    if (not isinstance(permit, Permit) or
+            type(permit.request_digest) is not str or permit.request_digest != plan.digest or
+            not _correlation_ref(permit.reservation_ref) or not _correlation_ref(permit.egress_ref) or
+            type(permit.expires_at) not in (int, float) or
+            not 0 < permit.expires_at <= 253402300799 or
+            not math.isfinite(permit.expires_at) or now >= permit.expires_at):
+        raise Rejected("spend_or_egress_not_authorized")
+    return {"schema": "inference-authority-receipt/1", "request_id": plan.request_id,
+            "request_digest": plan.digest, "source": "caller-supplied-permit",
+            "reservation_ref": permit.reservation_ref, "egress_ref": permit.egress_ref,
+            "expires_at": permit.expires_at}
 
 
 @dataclass(frozen=True)
@@ -402,6 +432,7 @@ class Dispatcher:
         plan = self.plan(task, data_class=data_class)
         directory = None
         claimed = sent = False
+        authority_link = None
         status, code, output = "rejected", "local_boundary_unavailable", None
         try:
             directory = _directory(self.state_dir)
@@ -414,19 +445,29 @@ class Dispatcher:
                 raise Rejected("request_already_attempted") from None
             claimed = True
             permit = self.reserve(plan)
-            if (not isinstance(permit, Permit) or permit.request_digest != plan.digest or
-                    not permit.reservation_ref or not permit.egress_ref or
-                    not math.isfinite(permit.expires_at) or self.clock() >= permit.expires_at):
-                raise Rejected("spend_or_egress_not_authorized")
+            authority = _authority_record(permit, plan, self.clock())
+            authority_name = plan.request_id + ".authority.json"
+            try:
+                _write_once(directory, authority_name, authority)
+            except Exception:
+                # The external gate may have reserved budget. Retain uncertainty
+                # and the attempt marker; never proceed or automatically replay.
+                raise Rejected("authority_receipt_unavailable") from None
+            authority_link = {"ref": authority_name,
+                "sha256": hashlib.sha256(canonical(authority) + b"\n").hexdigest()}
+            if self.clock() >= authority["expires_at"]:
+                raise Rejected("permit_expired")
             token = _credential(self.credential_file)
-            if self.clock() >= permit.expires_at:
+            if self.clock() >= authority["expires_at"]:
                 raise Rejected("permit_expired")
             sent = True  # any exception from transport has uncertain provider/billing outcome
             status, code, output = self.adapter.execute(plan, token, self.policy, task.max_output_tokens)
         except Rejected as exc:
             if not claimed:
                 raise
-            code = str(exc) if str(exc) in {"credential_unavailable", "permit_expired", "spend_or_egress_not_authorized"} else "authorization_unavailable"
+            code = str(exc) if str(exc) in {"credential_unavailable", "permit_expired", "spend_or_egress_not_authorized", "authority_receipt_unavailable"} else "authorization_unavailable"
+            if code == "authority_receipt_unavailable":
+                status = "unknown"
         except Exception:
             status, code = ("unknown", "transport_outcome_unknown") if sent else ("rejected", "local_boundary_unavailable")
         finally:
@@ -436,7 +477,8 @@ class Dispatcher:
                         _write_once(directory, plan.request_id + ".receipt.json", {
                             "request_id": plan.request_id, "digest": plan.digest,
                             "model_key": plan.model_key, "status": status,
-                            "code": code, "billing_status": "unverified"})
+                            "code": code, "billing_status": "unverified",
+                            "authority_receipt": authority_link})
                     except Exception:
                         status, code, output = "unknown", "receipt_unavailable", None
                 os.close(directory)

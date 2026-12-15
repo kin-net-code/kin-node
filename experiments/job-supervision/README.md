@@ -1,6 +1,6 @@
 # Owned-worker watchdog prototype
 
-Status: local POSIX prototype, **12 offline synthetic tests passed**. It installs
+Status: local POSIX prototype, **16 offline synthetic tests passed**. It installs
 nothing, runs no HF/network job and is not wired into all domain dispatch paths.
 Integration with a real controller, provider or service remains separate.
 
@@ -32,6 +32,35 @@ environment, raw stdout/stderr or exception strings.
 owned process group before reaping its direct child, retaining the PID ownership
 anchor. The caller must exclusively own child wait status; custom SIGCHLD
 handling is rejected. A test checks that a separately spawned canary survives.
+
+## Optional canonical audit references
+
+The trusted caller may pass `audit_context=AuditContext(...)`. The frozen
+dataclass contains only four references; the supervisor validates and snapshots
+them before creating attempt state or spawning a worker:
+
+| Field | Accepted format | Meaning |
+| --- | --- | --- |
+| `request_id` | 1–128 ASCII characters; starts alphanumeric, followed by alphanumerics or `_ . : -` | Opaque canonical request handle, separate from this run and attempt. |
+| `request_digest` | Exactly 64 lowercase hexadecimal characters | Caller-supplied SHA-256 of the canonical request. |
+| `authority_ref` | Canonical `urn:uuid:<uuid>` or `sha256:<64 lowercase hex>`; at most 71 characters | Reference to an externally retained authority/permit receipt. |
+| `context_digest` | Exactly 64 lowercase hexadecimal characters | Caller-supplied SHA-256 of the compiled context. |
+
+The initial durable receipt, checkpoints, final receipt and every lifecycle event
+contain the same `audit_context` record. A supplied record is labelled
+`references_bound`; omission is explicitly `unbound` with null links. Both carry
+`verification: not_performed`. This is trace linkage, **not authentication,
+grant verification, digest recomputation or proof of context delivery**. The
+canonical controller still owns those checks and records; this helper creates
+no new writable request/authority ledger.
+
+Use opaque handles/digests, never prompts, command arguments, URLs containing
+credentials or secret values. Format checks cannot prove that an otherwise
+valid-looking opaque string is safe to disclose. Inputs must be exactly an
+`AuditContext` or `None`; fields must be plain strings. Arbitrary objects,
+unbounded/invalid references and malformed digests fail before worker effects.
+Existing trusted callers may omit the parameter, but omission does not establish
+traceability for a production dispatch.
 
 ## State, evidence and recovery
 
@@ -88,6 +117,10 @@ wall deadline, output bounds, cancellation, owned descendant cleanup and canary
 survival, policy/state validation, metadata redaction and duplicate-attempt
 rejection. Two regressions deliberately block post-spawn receipt fsync and fail
 an audit fsync, verifying deadline enforcement and cleanup under storage trouble.
+Four audit-link tests check exact pre-spawn/terminal/event retention, canonical
+authority reference forms and the maximum request-handle length, rejection of
+invalid/unserializable/unbounded inputs before state creation or spawn, and
+explicit unbound compatibility when omitted.
 No runtime package installation or network access is required.
 
 The prototype uses POSIX waitid/WNOWAIT; it is not a Windows supervisor. Provider
