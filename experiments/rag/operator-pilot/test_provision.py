@@ -1,4 +1,6 @@
 import unittest
+import json
+import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import provision as p
@@ -63,6 +65,45 @@ class TestPilot(unittest.TestCase):
         with patch.object(p.os, "geteuid", return_value=0):
             with self.assertRaises(p.Hold):
                 p.preflight({"root": str(ROOT), "base_sha256": "a" * 64, "firmware": "bios"})
+
+
+    def test_partial_apply_leaves_claim_and_stops(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "vm-state").mkdir()
+            claim = root / "vm-state" / (p.NAME + ".claim.json")
+            m = {"root": tmp, "base_sha256": "a" * 64, "firmware": "bios"}
+            calls = []
+            def runner(cmd):
+                self.assertTrue(claim.is_file())
+                calls.append(cmd[0])
+                if cmd[0] == "showmediuminfo":
+                    return "Parent UUID: base\nStorage format: VDI\nCapacity: 20480 MBytes\n"
+                if cmd[0] == "list":
+                    return ""
+                raise p.Hold("simulated ambiguous create failure")
+            with patch.object(p, "preflight", return_value=(root, {})), patch.object(p, "digest", return_value="a" * 64):
+                with self.assertRaises(p.Hold):
+                    p.provision(m, runner)
+                self.assertEqual(json.loads(claim.read_text())["state"], "ATTEMPTED_DO_NOT_REPLAY")
+                self.assertEqual(calls, ["showmediuminfo", "list", "createvm"])
+                with self.assertRaises(FileExistsError):
+                    p.provision(m, runner)
+                self.assertEqual(calls, ["showmediuminfo", "list", "createvm"])
+
+    def test_dependent_base_stops_before_vm_creation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "vm-state").mkdir()
+            m = {"root": tmp, "base_sha256": "a" * 64, "firmware": "bios"}
+            calls = []
+            def runner(cmd):
+                calls.append(cmd[0])
+                return "Parent UUID: dependent-image\nStorage format: VDI\nCapacity: 20480 MBytes\n"
+            with patch.object(p, "preflight", return_value=(root, {})):
+                with self.assertRaises(p.Hold):
+                    p.provision(m, runner)
+            self.assertEqual(calls, ["showmediuminfo"])
 
 
 if __name__ == "__main__":
