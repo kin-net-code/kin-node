@@ -1,0 +1,182 @@
+---
+# Stage only new, unprivileged local identities. Run from a trusted checkout.
+# No sudo rules, SSH configuration, service migration or credential handling.
+- name: Stage isolated Kin service identities
+  hosts: kin_stable
+  connection: local
+  gather_facts: true
+  become: true
+  vars:
+    kin_service_identities:
+      - kin-admin
+      - kin-operator
+      - kin-gateway
+      - kin-worker
+    kin_identity_root: /var/lib/kin-service-identities
+    kin_identity_comment: "Kin managed service identity v1"
+  tasks:
+    - name: Require explicit single-host bootstrap
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - ansible_connection == 'local'
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '26.04'
+          - ansible_check_mode or (kin_identity_bootstrap_authorized | default(false) | bool)
+        fail_msg: Require the intended local Ubuntu host and a trusted operator's explicit apply flag.
+
+    - name: Check state directory parent without following links
+      ansible.builtin.stat:
+        path: "{{ kin_identity_root }}"
+        follow: false
+      register: kin_root
+
+    - name: Reject an unmanaged or writable state directory parent
+      ansible.builtin.assert:
+        that:
+          - >-
+            not kin_root.stat.exists or
+            (kin_root.stat.isdir and not kin_root.stat.islnk and
+             kin_root.stat.uid == 0 and kin_root.stat.gid == 0 and
+             kin_root.stat.mode == '0755')
+
+    - name: Check proposed local account names
+      ansible.builtin.command:
+        argv: [getent, passwd, "{{ item }}"]
+      loop: "{{ kin_service_identities }}"
+      register: kin_users
+      changed_when: false
+      failed_when: kin_users.rc not in [0, 2]
+      check_mode: false
+      no_log: true
+
+    - name: Check proposed private group names
+      ansible.builtin.command:
+        argv: [getent, group, "{{ item }}"]
+      loop: "{{ kin_service_identities }}"
+      register: kin_groups
+      changed_when: false
+      failed_when: kin_groups.rc not in [0, 2]
+      check_mode: false
+      no_log: true
+
+    - name: Inspect proposed service state directories
+      ansible.builtin.stat:
+        path: "{{ kin_identity_root }}/{{ item }}"
+        follow: false
+      loop: "{{ kin_service_identities }}"
+      register: kin_homes
+
+    - name: Refuse name collisions or unexpected existing directory ownership
+      ansible.builtin.assert:
+        that:
+          - >-
+            (u.rc == 2 and g.rc == 2 and not h.exists) or
+            (u.rc == 0 and g.rc == 0 and
+             u.stdout.split(':') | length == 7 and
+             g.stdout.split(':') | length == 4 and
+             u.stdout.split(':')[0] == item and
+             g.stdout.split(':')[0] == item and
+             u.stdout.split(':')[2] | int > 0 and
+             u.stdout.split(':')[3] == g.stdout.split(':')[2] and
+             u.stdout.split(':')[4] == kin_identity_comment and
+             u.stdout.split(':')[5] == kin_identity_root ~ '/' ~ item and
+             u.stdout.split(':')[6] == '/usr/sbin/nologin' and
+             g.stdout.split(':')[3] == '' and
+             (not h.exists or
+              (h.isdir and not h.islnk and h.uid == (u.stdout.split(':')[2] | int)
+               and h.gid == (g.stdout.split(':')[2] | int) and h.mode == '0700')))
+        fail_msg: Account/group/state path is not a clean creation or a recognized prior staged identity. Inspect locally; never adopt or delete it automatically.
+      vars:
+        u: "{{ kin_users.results[identity_index] }}"
+        g: "{{ kin_groups.results[identity_index] }}"
+        h: "{{ kin_homes.results[identity_index].stat }}"
+      loop: "{{ kin_service_identities }}"
+      loop_control:
+        index_var: identity_index
+      no_log: true
+
+    - name: Verify recognized accounts have no extra groups before mutation
+      ansible.builtin.command:
+        argv: [id, -Gn, "{{ item }}"]
+      loop: "{{ kin_service_identities }}"
+      loop_control:
+        index_var: identity_index
+      register: kin_group_check
+      changed_when: false
+      failed_when: kin_group_check.rc != 0 or kin_group_check.stdout.split() != [item]
+      check_mode: false
+      when: kin_users.results[identity_index].rc == 0
+
+    - name: Stage accounts and private state
+      when: not ansible_check_mode
+      block:
+        - name: Create a root-controlled state parent
+          ansible.builtin.file:
+            path: "{{ kin_identity_root }}"
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Create only the dedicated private system groups
+          ansible.builtin.group:
+            name: "{{ item }}"
+            system: true
+            state: present
+          loop: "{{ kin_service_identities }}"
+
+        - name: Create the dedicated system identities with no login password
+          ansible.builtin.user:
+            name: "{{ item }}"
+            group: "{{ item }}"
+            groups: ''
+            append: false
+            comment: "{{ kin_identity_comment }}"
+            home: "{{ kin_identity_root }}/{{ item }}"
+            create_home: false
+            move_home: false
+            shell: /usr/sbin/nologin
+            system: true
+            password: '!'
+            update_password: on_create
+            password_lock: true
+            generate_ssh_key: false
+            state: present
+          loop: "{{ kin_service_identities }}"
+
+        - name: Create owner-only service state
+          ansible.builtin.file:
+            path: "{{ kin_identity_root }}/{{ item }}"
+            state: directory
+            owner: "{{ item }}"
+            group: "{{ item }}"
+            mode: '0700'
+          loop: "{{ kin_service_identities }}"
+
+        - name: Verify each account has only its private group
+          ansible.builtin.command:
+            argv: [id, -Gn, "{{ item }}"]
+          loop: "{{ kin_service_identities }}"
+          register: kin_final_groups
+          changed_when: false
+          failed_when: kin_final_groups.rc != 0 or kin_final_groups.stdout.split() != [item]
+
+        - name: Verify password lock status without reading password hashes
+          ansible.builtin.command:
+            argv: [passwd, -S, "{{ item }}"]
+          loop: "{{ kin_service_identities }}"
+          register: kin_lock_status
+          changed_when: false
+          failed_when: >-
+            kin_lock_status.rc != 0 or
+            kin_lock_status.stdout.split() | length < 2 or
+            kin_lock_status.stdout.split()[1] != 'L'
+          no_log: true
+
+    - name: State the deliberately limited scope
+      ansible.builtin.debug:
+        msg: >-
+          {{ 'Read-only collision and ownership preflight completed; no accounts created.'
+             if ansible_check_mode else
+             'Service identities staged; no privileges or services assigned. Existing human accounts untouched.' }}
