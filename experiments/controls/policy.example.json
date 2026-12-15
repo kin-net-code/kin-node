@@ -1,0 +1,19 @@
+{
+  "schema": "kin.controls/1",
+  "revision": "example-only-1",
+  "enabled": true,
+  "requesters": ["agent"],
+  "approvers": ["owner"],
+  "executors": ["operator"],
+  "max_pending": 128,
+  "controls": {
+    "tunnel.create": {"mode": "review", "profiles": ["example"], "ttl_seconds": 900},
+    "tunnel.delete": {"mode": "review", "profiles": ["example"], "ttl_seconds": 900}
+  },
+  "profiles": {
+    "example": {
+      "scope": {"organization_ids": ["org-example"], "workspace_ids": ["workspace-example"]},
+      "protected_ids": ["tunnel_example_recovery"]
+    }
+  }
+}

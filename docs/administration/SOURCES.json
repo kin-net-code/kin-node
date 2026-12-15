@@ -1,0 +1,408 @@
+{
+  "schema": "kin.administration.sources/1",
+  "policy_document": "CONSTITUTION.md",
+  "reviewed_on": "2026-12-15",
+  "purpose": "Retain separable engineering provenance for adopted local policy. This register is not an authorization or executor configuration file.",
+  "authority_rule": "Owner-adopted local policy grants authority. External sources provide inspiration and factual constraints only; no source or scan result grants permission.",
+  "family_status_values": [
+    "included",
+    "excluded"
+  ],
+  "maintenance": [
+    "Keep stable family, source and clause IDs when revising or excluding material.",
+    "To exclude a family, mark its status excluded, retain its source records, and review every affected clause mapping.",
+    "Record a reason in changes for a source-family or policy change; change the constitution explicitly when its local rules change.",
+    "Excluding an inspiration never automatically disables an enforcement control or expands a grant.",
+    "These URLs are mutable documents, not captured immutable snapshots. Verify the deployed product version before applying version-specific guidance."
+  ],
+  "local_authority": {
+    "LOCAL-OWNER-CHARTER": {
+      "kind": "adopted_local_policy",
+      "statement": "Controls on rails: operator supplies intent; mechanism carries/enforces authority.",
+      "scope": "Executor checks before effects; credential custody and privileged mechanisms remain isolated from cognition and the button-pusher."
+    },
+    "LOCAL-OWNER-LOOP": {
+      "kind": "adopted_local_policy",
+      "statement": "Cognition -> intent -> executor -> buttons pushed -> data returned -> security scan -> repeat.",
+      "scope": "Scan and label returned data before the next cognitive turn. Scans neither confer authority nor guarantee detection."
+    },
+    "LOCAL-OWNER-DELEGATION": {
+      "kind": "adopted_local_policy",
+      "statement": "Standing owner-authorized tunnel creation and deletion may proceed without per-action confirmations within the enrolled grant.",
+      "exclusions": [
+        "Disposable-resource paths never delete protected management, recovery, or other protected resources.",
+        "No monetary spending authority is implied.",
+        "No authority over another account, provider, or unenrolled resource is implied."
+      ]
+    }
+  },
+  "local_context": {
+    "LOCAL-H0-H1": {
+      "path": "../../README.md",
+      "review_status": "source_inspected",
+      "constraint": "Product contract ends at H0/H1 configuration control; later services require separate acceptance. Live acceptance was not established by this documentation review.",
+      "revision": "fcb7660711f3c36d2ea8bcaf3c02b7615a37561d"
+    },
+    "LOCAL-NURSERY": {
+      "review_status": "source_inspected",
+      "constraint": "Additive proposed bootstrap, protected human recovery, trusted configuration runner, separate service identities, and evidence before cutover.",
+      "url": "https://github.com/kin-net-code/kin-node/blob/5dbbdc1eb4bbf7a19dba9214a5c97a5c587271c0/experiments/nursery-bootstrap/README.md",
+      "revision": "5dbbdc1eb4bbf7a19dba9214a5c97a5c587271c0"
+    },
+    "LOCAL-IDENTITIES": {
+      "review_status": "source_inspected_not_executed",
+      "constraint": "Stages dedicated unprivileged identities and private state; does not assign sudo rights or activate services.",
+      "url": "https://github.com/kin-net-code/kin-node/blob/5dbbdc1eb4bbf7a19dba9214a5c97a5c587271c0/experiments/nursery-bootstrap/identities.yml",
+      "revision": "5dbbdc1eb4bbf7a19dba9214a5c97a5c587271c0"
+    },
+    "LOCAL-CAPACITY": {
+      "review_status": "source_inspected",
+      "constraint": "Proposed admission assumptions require measured topology, free capacity, isolation, and effective enforcement.",
+      "url": "https://github.com/kin-net-code/kin-node/blob/5dbbdc1eb4bbf7a19dba9214a5c97a5c587271c0/experiments/nursery-bootstrap/capacity-profiles.yml",
+      "revision": "5dbbdc1eb4bbf7a19dba9214a5c97a5c587271c0"
+    },
+    "LOCAL-DISKLESS": {
+      "review_status": "source_inspected",
+      "constraint": "Design only; durable infrastructure and owner operating systems remain protected; hardware and recovery acceptance must be observed.",
+      "url": "https://github.com/kin-net-code/kin-node/blob/5dbbdc1eb4bbf7a19dba9214a5c97a5c587271c0/experiments/nursery-bootstrap/diskless-worker.md",
+      "revision": "5dbbdc1eb4bbf7a19dba9214a5c97a5c587271c0"
+    },
+    "LOCAL-TUNNEL": {
+      "review_status": "source_inspected",
+      "constraint": "Design only; separate credential custody, recorded resource ownership, protected recovery set, bounded retries, and autonomous lifecycle within an existing grant.",
+      "url": "https://github.com/kin-net-code/kin-node/blob/5dbbdc1eb4bbf7a19dba9214a5c97a5c587271c0/experiments/nursery-bootstrap/tunnel-lifecycle.md",
+      "revision": "5dbbdc1eb4bbf7a19dba9214a5c97a5c587271c0"
+    }
+  },
+  "families": {
+    "google_sre_releases": {
+      "name": "Google SRE release engineering",
+      "status": "included",
+      "source_ids": [
+        "SRE-CANARY"
+      ]
+    },
+    "google_sre_recovery": {
+      "name": "Google SRE data integrity and recovery",
+      "status": "included",
+      "source_ids": [
+        "SRE-RECOVERY"
+      ]
+    },
+    "ansible": {
+      "name": "Ansible configuration execution",
+      "status": "included",
+      "source_ids": [
+        "ANSIBLE-CHECK",
+        "ANSIBLE-BECOME"
+      ]
+    },
+    "systemd": {
+      "name": "systemd execution and resource controls",
+      "status": "included",
+      "source_ids": [
+        "SYSTEMD-EXEC",
+        "SYSTEMD-SERVICE",
+        "SYSTEMD-RESOURCE"
+      ]
+    },
+    "ollama": {
+      "name": "Ollama local endpoint operations",
+      "status": "included",
+      "source_ids": [
+        "OLLAMA-AUTH",
+        "OLLAMA-FAQ"
+      ]
+    },
+    "mcp": {
+      "name": "Model Context Protocol security model",
+      "status": "included",
+      "source_ids": [
+        "MCP-SECURITY-MODEL",
+        "MCP-SECURITY-PRACTICES"
+      ]
+    }
+  },
+  "sources": {
+    "SRE-CANARY": {
+      "family": "google_sre_releases",
+      "kind": "primary_external",
+      "title": "Google SRE Workbook: Canarying Releases",
+      "url": "https://sre.google/workbook/canarying-releases/",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "Repeatable artifacts and small automated changes",
+        "Evaluate a limited deployment before expanding it"
+      ],
+      "local_adaptation": "Use an existing disposable fixture and a small rollout; no requirement to adopt Google's platform or scale."
+    },
+    "SRE-RECOVERY": {
+      "family": "google_sre_recovery",
+      "kind": "primary_external",
+      "title": "Google SRE: Data Integrity",
+      "url": "https://sre.google/sre-book/data-integrity/",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "End-to-end restore evidence",
+        "Independent recovery layers and hidden recovery dependencies",
+        "Gmail recovery case study"
+      ],
+      "local_adaptation": "Keep human recovery independent of inference and test a representative restore in a disposable environment."
+    },
+    "ANSIBLE-CHECK": {
+      "family": "ansible",
+      "kind": "primary_external",
+      "title": "Ansible: Validating tasks, check mode and diff mode",
+      "url": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "Check-mode simulation limitations and task overrides",
+        "Potential disclosure through diff output"
+      ],
+      "local_adaptation": "Require observed acceptance beyond a dry run; suppress secret-bearing differences.",
+      "version_note": "The latest documentation may differ from the repository's pinned Ansible version."
+    },
+    "ANSIBLE-BECOME": {
+      "family": "ansible",
+      "kind": "primary_external",
+      "title": "Ansible: Understanding privilege escalation, become",
+      "url": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "Ordinary become execution requires general module execution authority"
+      ],
+      "local_adaptation": "Separate the protected configuration runner from workload-authored intent and editable privileged execution paths."
+    },
+    "SYSTEMD-EXEC": {
+      "family": "systemd",
+      "kind": "primary_external",
+      "title": "systemd.exec",
+      "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "Service identities, scoped paths and credentials",
+        "Limits of filesystem and no-new-privileges protections, including IPC"
+      ],
+      "local_adaptation": "Select compatible controls and inspect effective socket and filesystem access; no claim that directives alone establish a complete boundary.",
+      "version_note": "Check installed systemd and kernel support before selecting directives."
+    },
+    "SYSTEMD-SERVICE": {
+      "family": "systemd",
+      "kind": "primary_external",
+      "title": "systemd.service",
+      "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "Supervised restart behavior, delay and start-rate limits"
+      ],
+      "local_adaptation": "Bound failure recovery and keep basic service operation independent of interactive sessions.",
+      "version_note": "Check installed systemd before selecting restart directives."
+    },
+    "SYSTEMD-RESOURCE": {
+      "family": "systemd",
+      "kind": "primary_external",
+      "title": "systemd.resource-control",
+      "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "Per-service and hierarchical resource controls",
+        "Memory throttling, final memory limits and task limits"
+      ],
+      "local_adaptation": "Use measured per-workload and aggregate limits that reserve capacity for the physical host.",
+      "version_note": "Verify effective controllers and limits on the deployed host."
+    },
+    "OLLAMA-AUTH": {
+      "family": "ollama",
+      "kind": "primary_external",
+      "title": "Ollama API: Authentication",
+      "url": "https://docs.ollama.com/api/authentication",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "The local API does not require authentication"
+      ],
+      "local_adaptation": "Require an effective intended-client network or gateway boundary; inference access does not grant Windows administration."
+    },
+    "OLLAMA-FAQ": {
+      "family": "ollama",
+      "kind": "primary_external",
+      "title": "Ollama: Local FAQ",
+      "url": "https://docs.ollama.com/faq",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "Loopback listener default and OLLAMA_HOST configuration",
+        "Windows login startup behavior"
+      ],
+      "local_adaptation": "Observe unattended restart and endpoint behavior instead of assuming a login application is a boot service."
+    },
+    "MCP-SECURITY-MODEL": {
+      "family": "mcp",
+      "kind": "primary_external",
+      "title": "MCP project: Security policy and trust model",
+      "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/SECURITY.md",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "Application/operator responsibility for access control and least privilege",
+        "MCP tool selection does not itself enforce the user's administrative scope"
+      ],
+      "local_adaptation": "Enforce local standing or request-bound permissions outside cognition. Returned content never expands authority.",
+      "version_note": "The main-branch URL is mutable and is not a pinned source snapshot."
+    },
+    "MCP-SECURITY-PRACTICES": {
+      "family": "mcp",
+      "kind": "primary_external",
+      "title": "MCP: Security Best Practices",
+      "url": "https://modelcontextprotocol.io/specification/latest/basic/security_best_practices",
+      "review_status": "primary_source_read",
+      "used_for": [
+        "Restricted local server execution",
+        "Scoped authorization, token audience validation and no token passthrough"
+      ],
+      "local_adaptation": "Separate credentials and allowed operations by enrolled resource; preserve external results as untrusted context.",
+      "version_note": "Latest documentation redirects as the protocol evolves; verify the implemented revision."
+    }
+  },
+  "clause_sources": {
+    "C01": {
+      "title": "Standing authority",
+      "policy_basis": "owner_adopted_local_policy",
+      "local_authority_ids": [
+        "LOCAL-OWNER-CHARTER",
+        "LOCAL-OWNER-DELEGATION"
+      ],
+      "local_context_ids": [
+        "LOCAL-TUNNEL"
+      ],
+      "source_ids": [
+        "MCP-SECURITY-MODEL"
+      ],
+      "adaptation": "Standing and digest-bound grants are local executor policy, not permissions granted by MCP."
+    },
+    "C02": {
+      "title": "Protected and disposable resources",
+      "policy_basis": "owner_adopted_local_policy",
+      "local_authority_ids": [
+        "LOCAL-OWNER-DELEGATION"
+      ],
+      "local_context_ids": [
+        "LOCAL-NURSERY",
+        "LOCAL-DISKLESS",
+        "LOCAL-TUNNEL"
+      ],
+      "source_ids": [
+        "SRE-RECOVERY"
+      ],
+      "adaptation": "Protected resources are excluded from disposable cleanup regardless of ordinary create/delete authority."
+    },
+    "C03": {
+      "title": "The cognition loop is not an authority loop",
+      "policy_basis": "owner_adopted_local_policy",
+      "local_authority_ids": [
+        "LOCAL-OWNER-CHARTER",
+        "LOCAL-OWNER-LOOP"
+      ],
+      "local_context_ids": [
+        "LOCAL-NURSERY",
+        "LOCAL-TUNNEL"
+      ],
+      "source_ids": [
+        "MCP-SECURITY-MODEL",
+        "MCP-SECURITY-PRACTICES"
+      ],
+      "adaptation": "Returned-data scanning is a local defense layer, not a claim of perfect detection or protocol-supplied authority enforcement."
+    },
+    "C04": {
+      "title": "Versioned changes and acceptance",
+      "policy_basis": "owner_adopted_local_policy",
+      "local_authority_ids": [
+        "LOCAL-OWNER-CHARTER"
+      ],
+      "local_context_ids": [
+        "LOCAL-H0-H1",
+        "LOCAL-NURSERY"
+      ],
+      "source_ids": [
+        "ANSIBLE-CHECK",
+        "ANSIBLE-BECOME",
+        "SRE-CANARY"
+      ],
+      "adaptation": "Retain the existing Ansible workflow with independent acceptance and separated privileged execution."
+    },
+    "C05": {
+      "title": "Service and credential boundaries",
+      "policy_basis": "owner_adopted_local_policy",
+      "local_authority_ids": [
+        "LOCAL-OWNER-CHARTER"
+      ],
+      "local_context_ids": [
+        "LOCAL-IDENTITIES",
+        "LOCAL-NURSERY",
+        "LOCAL-TUNNEL"
+      ],
+      "source_ids": [
+        "SYSTEMD-EXEC",
+        "SYSTEMD-SERVICE",
+        "SYSTEMD-RESOURCE",
+        "OLLAMA-AUTH",
+        "OLLAMA-FAQ"
+      ],
+      "adaptation": "Use compatible service controls and observed effective permissions; no host-specific setting is presumed deployed."
+    },
+    "C06": {
+      "title": "Bounded autonomous lifecycle",
+      "policy_basis": "owner_adopted_local_policy",
+      "local_authority_ids": [
+        "LOCAL-OWNER-DELEGATION"
+      ],
+      "local_context_ids": [
+        "LOCAL-CAPACITY",
+        "LOCAL-TUNNEL"
+      ],
+      "source_ids": [
+        "SYSTEMD-RESOURCE",
+        "SYSTEMD-SERVICE"
+      ],
+      "adaptation": "Provider receipt reconciliation and no-blind-replay rules are local lifecycle requirements."
+    },
+    "C07": {
+      "title": "Evidence and honest status",
+      "policy_basis": "owner_adopted_local_policy",
+      "local_authority_ids": [
+        "LOCAL-OWNER-CHARTER"
+      ],
+      "local_context_ids": [
+        "LOCAL-H0-H1",
+        "LOCAL-NURSERY",
+        "LOCAL-TUNNEL"
+      ],
+      "source_ids": [
+        "SRE-CANARY",
+        "SRE-RECOVERY"
+      ],
+      "adaptation": "Keep evidence scoped to the claim and distinguish local tests, staging and live acceptance."
+    },
+    "C08": {
+      "title": "Recovery without cognition",
+      "policy_basis": "owner_adopted_local_policy",
+      "local_authority_ids": [
+        "LOCAL-OWNER-CHARTER",
+        "LOCAL-OWNER-DELEGATION"
+      ],
+      "local_context_ids": [
+        "LOCAL-NURSERY",
+        "LOCAL-DISKLESS",
+        "LOCAL-TUNNEL"
+      ],
+      "source_ids": [
+        "SRE-RECOVERY"
+      ],
+      "adaptation": "Preserve human access and recovery while allowing already-authorized routine operation without repeated approval."
+    }
+  },
+  "changes": [
+    {
+      "date": "2026-12-15",
+      "change": "Initial constitution, six independently auditable source families, and explicit local-authority/context mapping.",
+      "evidence_scope": "Primary sources and local files read; no live service, identity, tunnel, provider, or recovery acceptance performed by this documentation change."
+    }
+  ]
+}
