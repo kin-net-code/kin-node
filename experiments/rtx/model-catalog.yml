@@ -1,0 +1,29 @@
+# Declarative model library; installation and residency must be discovered.
+schema: kin.model-catalog/1
+providers:
+  - id: rtx-ollama
+    type: ollama
+    endpoint_from: protected_inventory
+    max_concurrent_jobs: 1
+    allow_pull: false
+    allow_delete: false
+models:
+  - id: local-general
+    provider: rtx-ollama
+    tag: qwen3:8b
+    enabled: true
+    acceptance: pending
+    limits:
+      prompt_bytes: 8192
+      context_tokens: 2048
+      output_tokens: 128
+      keep_alive_seconds: 120
+      wall_seconds: 120
+    purpose: First GPU acceptance, inexpensive routine reasoning
+  - id: local-large
+    provider: rtx-ollama
+    tag: qwen3.6:latest
+    enabled: false
+    acceptance: pending
+    purpose: Optional larger model; residency and memory impact unverified
+    enable_only_after: separate capacity and performance assessment
