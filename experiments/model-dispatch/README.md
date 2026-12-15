@@ -96,6 +96,33 @@ matching `Permit` with reservation/egress references and expiry, and preserve
 reconciliation by request ID/digest. A fabricated reference is not a spend cap.
 No production implementation or grant for this gate is enrolled here.
 
+The `Permit` API keeps the same fields. Its references now require bounded opaque
+syntax: `urn:uuid:<canonical lowercase UUID>` or `sha256:<64 lowercase hex digits>`.
+These identify existing nonsecret reservation/egress records; the protected
+issuer is responsible for their meaning and nonsecrecy. Raw text, URLs, paths,
+bearer-token strings and untyped labels are rejected. Syntax validation does not
+prove that a referenced grant exists or authenticate its issuer. Expiry must be
+a finite positive Unix timestamp, still valid when checked; boolean values are
+rejected.
+
+Before credential lookup or adapter entry, dispatch writes and fsyncs a private
+0600 `<request-id>.authority.json` receipt using exclusive creation. Its fixed
+`inference-authority-receipt/1` schema contains `request_id`, the exact
+`request_digest`, `source: caller-supplied-permit`, validated `reservation_ref`,
+`egress_ref` and `expires_at`. Nothing else from the permit is serialized.
+The terminal receipt's `authority_receipt` field links the basename and SHA-256
+of the exact stored bytes, including the final newline; it is null when durable
+authority recording was not confirmed. The API never replaces an authority
+receipt. Protected filesystem custody is still required; the digest is a
+correlation/integrity check, not an installed authentication system.
+
+Authority-write failure stops before credential lookup or adapter entry and
+returns `unknown / authority_receipt_unavailable`: the external gate may already
+have reserved budget, and the failed write may have left a partial artifact.
+Retain the attempt and reconcile the reservation before considering a new
+request. Expiry is checked again after receipt writing and credential preparation.
+Neither slow storage nor credential preparation can silently extend a permit.
+
 **`max_tokens` is not a hard dollar cap.** Input, output, reasoning, cache and
 service charging rules may differ; quotes can change. Account controls or another
 verified external budget mechanism must enforce the authorized bound before live
@@ -118,6 +145,13 @@ token or generated text. A returned model ID is an API assertion, not independen
 attestation of weights or physical hosting. Live behavior, quality and cost remain
 separate acceptance outcomes.
 
+Planning stays side-effect free. The canonical outer controller owns bounded
+evidence of requests rejected before admission; a pure planner does not create
+durable jobs. That controller also binds authenticated principal, source/context,
+this authority receipt, execution/watchdog run/attempt IDs and accepted artifacts.
+This patch improves admitted-attempt evidence without supplying those missing
+composition, authentication or universal-supervision mechanisms.
+
 ## Offline checks
 
 ```sh
@@ -133,6 +167,12 @@ HTTP and process-boundary tests use controlled mocks; they do not establish live
 provider acceptance or deployed host isolation. Existing controls and RTX code
 are unaffected. Removing this additive directory rolls back this undeployed
 prototype; any future installed journal needs an explicit retention decision.
+
+The authority follow-up adds focused tests for exact request/reference binding,
+record presence before credential/transport access, terminal digest linkage,
+write failure before and after bytes are written, immutable collision handling,
+malformed-reference redaction, and expiry during receipt/credential preparation.
+Current local suite: **28 offline tests passed**.
 
 ## Official sources checked 2026-12-15
 

@@ -1,5 +1,6 @@
 """Offline only: synthetic model, temporary synthetic token, fake HTTP response."""
 from dataclasses import replace
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -10,6 +11,8 @@ import uuid
 import hf_dispatch as h
 
 SYNTHETIC_TOKEN = "hf_" + "FixtureOnlyNotARealCredential123"
+RESERVATION_REF = "urn:uuid:11111111-1111-4111-8111-111111111111"
+EGRESS_REF = "sha256:" + "e" * 64
 
 
 def response(text="fixture answer", reason="stop", **changes):
@@ -35,7 +38,7 @@ class DispatchTests(unittest.TestCase):
             "fixture:synthetic-not-service-evidence", 2000)
         self.policy = h.Policy(frozenset({"summarize"}), frozenset({"public"}),
                               frozenset({"together"}), "existing-account")
-        self.reserve = Mock(side_effect=lambda p: h.Permit(p.digest, "fixture-budget", "fixture-egress", 1100))
+        self.reserve = Mock(side_effect=lambda p: h.Permit(p.digest, RESERVATION_REF, EGRESS_REF, 1100))
 
     def dispatcher(self, **changes):
         args = dict(catalog=[self.model], policy=self.policy, state_dir=self.root,
@@ -157,8 +160,124 @@ class DispatchTests(unittest.TestCase):
         self.transport.assert_not_called()
 
     def test_expired_permit_is_rejected(self):
-        result = self.dispatcher(reserve=lambda p: h.Permit(p.digest, "b", "e", 999)).dispatch(self.task(), data_class="public")
+        result = self.dispatcher(reserve=lambda p: h.Permit(p.digest, RESERVATION_REF, EGRESS_REF, 999)).dispatch(self.task(), data_class="public")
         self.assertEqual(result.code, "spend_or_egress_not_authorized")
+        self.transport.assert_not_called()
+
+    def test_authority_is_bound_and_durable_before_credential_and_transport(self):
+        task = self.task()
+        dispatcher = self.dispatcher()
+        plan = dispatcher.plan(task, data_class="public")
+        authority_path = self.root / (task.request_id + ".authority.json")
+        observed = []
+        real_credential = h._credential
+        def credential(path):
+            record = json.loads(authority_path.read_bytes())
+            self.assertEqual(record, {"schema": "inference-authority-receipt/1",
+                "request_id": task.request_id, "request_digest": plan.digest,
+                "source": "caller-supplied-permit", "reservation_ref": RESERVATION_REF,
+                "egress_ref": EGRESS_REF, "expires_at": 1100})
+            self.assertEqual(authority_path.stat().st_mode & 0o777, 0o600)
+            observed.append("credential")
+            return real_credential(path)
+        def transport(*args):
+            self.assertTrue(authority_path.is_file())
+            self.assertEqual(observed, ["credential"])
+            observed.append("transport")
+            return response()
+        self.transport.side_effect = transport
+        with patch.object(h, "_credential", side_effect=credential):
+            result = dispatcher.dispatch(task, data_class="public")
+        self.assertEqual(result.status, "completed")
+        terminal = json.loads((self.root / (task.request_id + ".receipt.json")).read_bytes())
+        self.assertEqual(terminal["authority_receipt"], {
+            "ref": authority_path.name, "sha256": hashlib.sha256(authority_path.read_bytes()).hexdigest()})
+        self.assertEqual(observed, ["credential", "transport"])
+
+    def test_authority_record_failure_prevents_effects_and_replay(self):
+        real_write = h._write_once
+        for write_before_failure in (False, True):
+            with self.subTest(write_before_failure=write_before_failure):
+                task = self.task()
+                def write(directory, name, value):
+                    if name.endswith(".authority.json"):
+                        if write_before_failure:
+                            real_write(directory, name, value)
+                        raise OSError("PRIVATE_WRITE_FAILURE " + SYNTHETIC_TOKEN)
+                    return real_write(directory, name, value)
+                with patch.object(h, "_write_once", side_effect=write), \
+                     patch.object(h, "_credential") as credential:
+                    result = self.dispatcher().dispatch(task, data_class="public")
+                credential.assert_not_called()
+                self.assertEqual((result.status, result.code), ("unknown", "authority_receipt_unavailable"))
+                terminal = json.loads((self.root / (task.request_id + ".receipt.json")).read_bytes())
+                self.assertIsNone(terminal["authority_receipt"])
+                self.assertNotIn(SYNTHETIC_TOKEN, json.dumps(terminal) + repr(result))
+                with self.assertRaisesRegex(h.Rejected, "request_already_attempted"):
+                    self.dispatcher().dispatch(task, data_class="public")
+        self.transport.assert_not_called()
+
+    def test_malformed_authority_metadata_is_never_persisted_or_echoed(self):
+        bad_refs = ["", "fixture-budget", SYNTHETIC_TOKEN,
+                    "https://example.invalid/?token=" + SYNTHETIC_TOKEN,
+                    "PRIVATE_TEXT\n" + SYNTHETIC_TOKEN, "urn:uuid:not-a-uuid",
+                    "sha256:" + "A" * 64, "x" * 4096, {"token": SYNTHETIC_TOKEN}]
+        for field in ("reservation_ref", "egress_ref"):
+            for bad in bad_refs:
+                task = self.task()
+                def reserve(plan):
+                    return replace(h.Permit(plan.digest, RESERVATION_REF, EGRESS_REF, 1100), **{field: bad})
+                with patch.object(h, "_credential") as credential:
+                    result = self.dispatcher(reserve=reserve).dispatch(task, data_class="public")
+                self.assertEqual(result.code, "spend_or_egress_not_authorized")
+                self.assertFalse((self.root / (task.request_id + ".authority.json")).exists())
+                credential.assert_not_called()
+        for expiry in (True, float("nan"), float("inf"), 0, 253402300800):
+            result = self.dispatcher(reserve=lambda p: h.Permit(p.digest, RESERVATION_REF, EGRESS_REF, expiry)).dispatch(self.task(), data_class="public")
+            self.assertEqual(result.code, "spend_or_egress_not_authorized")
+        all_records = "".join(p.read_text() for p in self.root.glob("*.json"))
+        self.assertNotIn(SYNTHETIC_TOKEN, all_records)
+        self.assertNotIn("PRIVATE_TEXT", all_records)
+        self.assertNotIn("example.invalid", all_records)
+        self.transport.assert_not_called()
+
+    def test_authority_request_digest_cannot_be_rebound(self):
+        task = self.task()
+        result = self.dispatcher(reserve=lambda p: h.Permit("0" * 64, RESERVATION_REF, EGRESS_REF, 1100)).dispatch(task, data_class="public")
+        self.assertEqual(result.code, "spend_or_egress_not_authorized")
+        self.assertFalse((self.root / (task.request_id + ".authority.json")).exists())
+        self.transport.assert_not_called()
+
+    def test_existing_authority_file_is_never_replaced(self):
+        task = self.task()
+        authority_path = self.root / (task.request_id + ".authority.json")
+        previous = b'{"retained":"existing evidence"}\n'
+        authority_path.write_bytes(previous)
+        authority_path.chmod(0o600)
+        result = self.dispatcher().dispatch(task, data_class="public")
+        self.assertEqual(result.code, "authority_receipt_unavailable")
+        self.assertEqual(authority_path.read_bytes(), previous)
+        self.transport.assert_not_called()
+
+    def test_expiry_is_rechecked_after_receipt_and_credential_preparation(self):
+        real_write, real_credential = h._write_once, h._credential
+        for expire_during in ("receipt", "credential"):
+            with self.subTest(expire_during=expire_during):
+                now = [1000]
+                task = self.task()
+                def write(directory, name, value):
+                    real_write(directory, name, value)
+                    if name.endswith(".authority.json") and expire_during == "receipt":
+                        now[0] = 1100
+                def credential(path):
+                    token = real_credential(path)
+                    now[0] = 1100
+                    return token
+                with patch.object(h, "_write_once", side_effect=write), \
+                     patch.object(h, "_credential", side_effect=credential) as lookup:
+                    result = self.dispatcher(clock=lambda: now[0]).dispatch(task, data_class="public")
+                self.assertEqual(result.code, "permit_expired")
+                self.assertEqual(lookup.call_count, int(expire_during == "credential"))
         self.transport.assert_not_called()
 
     def test_missing_secret_wrong_mode_and_symlink_are_rejected(self):

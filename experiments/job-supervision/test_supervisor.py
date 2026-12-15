@@ -12,7 +12,7 @@ import unittest
 import uuid
 from unittest import mock
 
-from supervisor import Policy, run_worker
+from supervisor import AuditContext, Policy, run_worker
 
 FIXTURE = Path(__file__).parent / "fixtures" / "worker.py"
 
@@ -28,11 +28,12 @@ class WatchdogTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_case(self, mode, policy=None, cancel=None, extra=()):
+    def run_case(self, mode, policy=None, cancel=None, extra=(), audit_context=None):
         run_id, attempt_id = str(uuid.uuid4()), str(uuid.uuid4())
         result = run_worker([sys.executable, str(FIXTURE), mode, *extra],
                             policy=policy or self.policy, state_root=self.root,
-                            run_id=run_id, attempt_id=attempt_id, cancel=cancel)
+                            run_id=run_id, attempt_id=attempt_id, cancel=cancel,
+                            audit_context=audit_context)
         folder = self.root / attempt_id
         self.assertEqual(result, json.loads((folder / "receipt.json").read_text()))
         self.assertLess((folder / "lifecycle.jsonl").stat().st_size, 8192)
@@ -170,6 +171,67 @@ class WatchdogTests(unittest.TestCase):
         self.assertEqual(result["state"], "unknown")
         self.assertFalse(result["audit_complete"])
         self.assertEqual(result["cleanup"], "direct_child_reaped_group_signalled")
+
+    def test_audit_context_is_retained_before_spawn_and_in_terminal_events(self):
+        context = AuditContext("request:fixture-7", "1" * 64,
+                               "sha256:" + "3" * 64, "2" * 64)
+        expected = {"status": "references_bound", "verification": "not_performed",
+                    "links": {"request_id": "request:fixture-7",
+                              "request_digest": "1" * 64,
+                              "authority_ref": "sha256:" + "3" * 64,
+                              "context_digest": "2" * 64}}
+        real_spawn = subprocess.Popen
+        def spawn(*args, **kwargs):
+            initial_path = next(self.root.glob("*/receipt.json"))
+            initial = json.loads(initial_path.read_text())
+            self.assertEqual(initial["state"], "admitting")
+            self.assertEqual(initial["audit_context"], expected)
+            return real_spawn(*args, **kwargs)
+        with mock.patch("supervisor.subprocess.Popen", side_effect=spawn):
+            result, folder = self.run_case("exit", audit_context=context)
+        self.assertEqual(result["audit_context"], expected)
+        self.assertNotEqual(result["run_id"], context.request_id)
+        self.assertNotEqual(result["attempt_id"], context.request_id)
+        events = [json.loads(line) for line in (folder / "lifecycle.jsonl").read_text().splitlines()]
+        self.assertEqual(events[0]["event"], "admitted")
+        self.assertEqual(events[-1]["event"], "finished")
+        self.assertTrue(all(event["audit_context"] == expected for event in events))
+
+    def test_audit_context_accepts_canonical_authority_uuid_reference(self):
+        authority = "urn:uuid:" + str(uuid.uuid4())
+        context = AuditContext("r" * 128, "a" * 64, authority, "b" * 64)
+        result, _ = self.run_case("exit", audit_context=context)
+        self.assertEqual(result["audit_context"]["links"]["authority_ref"], authority)
+        self.assertEqual(len(result["audit_context"]["links"]["request_id"]), 128)
+
+    def test_invalid_audit_context_prevents_state_and_worker_effects(self):
+        good = AuditContext("request:fixture", "a" * 64,
+                            "sha256:" + "b" * 64, "c" * 64)
+        invalid = [object(), {}, dataclasses.replace(good, request_id="x" * 129),
+                   dataclasses.replace(good, request_id="raw prompt with spaces"),
+                   dataclasses.replace(good, request_id="request\nforged-event"),
+                   dataclasses.replace(good, authority_ref="https://host/?token=value"),
+                   dataclasses.replace(good, authority_ref="sha256:" + "b" * 65),
+                   dataclasses.replace(good, authority_ref="urn:uuid:NOT-A-UUID"),
+                   dataclasses.replace(good, authority_ref="urn:uuid:" + "a" * 4096),
+                   dataclasses.replace(good, request_digest="a" * 63),
+                   dataclasses.replace(good, context_digest="A" * 64),
+                   dataclasses.replace(good, context_digest=object()),
+                   dataclasses.replace(good, request_id=["unserializable-reference"])]
+        for context in invalid:
+            with self.subTest(context_type=type(context).__name__), \
+                 mock.patch("supervisor.subprocess.Popen") as spawn:
+                with self.assertRaises(ValueError):
+                    self.run_case("exit", audit_context=context)
+                spawn.assert_not_called()
+                self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_omitted_audit_context_is_explicitly_unbound(self):
+        result, folder = self.run_case("exit")
+        expected = {"status": "unbound", "links": None, "verification": "not_performed"}
+        self.assertEqual(result["audit_context"], expected)
+        events = [json.loads(line) for line in (folder / "lifecycle.jsonl").read_text().splitlines()]
+        self.assertTrue(all(event["audit_context"] == expected for event in events))
 
 
 if __name__ == "__main__":

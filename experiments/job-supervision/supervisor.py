@@ -7,6 +7,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import selectors
 import signal
 import stat
@@ -43,6 +44,41 @@ class Policy:
             raise ValueError("invalid retention flag")
 
 
+@dataclasses.dataclass(frozen=True)
+class AuditContext:
+    """Trusted reference-only input; this neither authenticates nor grants authority."""
+
+    request_id: str
+    request_digest: str
+    authority_ref: str
+    context_digest: str
+
+
+def _audit_context_record(context):
+    if context is None:
+        return {"status": "unbound", "links": None, "verification": "not_performed"}
+    if type(context) is not AuditContext:
+        raise ValueError("invalid audit context type")
+    # Copy primitives once; never serialize arbitrary caller objects or live metadata.
+    links = {"request_id": context.request_id, "request_digest": context.request_digest,
+             "authority_ref": context.authority_ref, "context_digest": context.context_digest}
+    if any(type(value) is not str for value in links.values()):
+        raise ValueError("audit links must be strings")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:\-]{0,127}", links["request_id"]):
+        raise ValueError("invalid opaque request reference")
+    for name in ("request_digest", "context_digest"):
+        if not re.fullmatch(r"[0-9a-f]{64}", links[name]):
+            raise ValueError("invalid audit digest")
+    authority = links["authority_ref"]
+    if len(authority) > 71:
+        raise ValueError("authority reference exceeds bound")
+    if authority.startswith("urn:uuid:"):
+        _identifier(authority[len("urn:uuid:"):])
+    elif not re.fullmatch(r"sha256:[0-9a-f]{64}", authority):
+        raise ValueError("invalid authority reference")
+    return {"status": "references_bound", "links": links, "verification": "not_performed"}
+
+
 def _identifier(value):
     if not isinstance(value, str) or str(uuid.UUID(value)) != value:
         raise ValueError("identifier must be canonical UUID")
@@ -74,7 +110,7 @@ def _write_receipt(directory, value):
             temporary.unlink()
 
 
-def run_worker(argv, *, policy, state_root, run_id, attempt_id, cancel=None):
+def run_worker(argv, *, policy, state_root, run_id, attempt_id, cancel=None, audit_context=None):
     """Run a trusted fixed argv in a new session; never accepts model tool args.
 
     Requires waitid/WNOWAIT and exclusive ownership of the child's wait status.
@@ -83,6 +119,7 @@ def run_worker(argv, *, policy, state_root, run_id, attempt_id, cancel=None):
     policy.validate()
     _identifier(run_id)
     _identifier(attempt_id)
+    audit_context_record = _audit_context_record(audit_context)
     if not hasattr(os, "WNOWAIT") or not hasattr(os, "waitid"):
         raise RuntimeError("POSIX waitid/WNOWAIT required")
     if signal.getsignal(signal.SIGCHLD) != signal.SIG_DFL:
@@ -109,6 +146,7 @@ def run_worker(argv, *, policy, state_root, run_id, attempt_id, cancel=None):
     started = time.monotonic()
     receipt = {
         "schema": "owned-worker-receipt/1", "run_id": run_id, "attempt_id": attempt_id,
+        "audit_context": audit_context_record,
         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "state": "admitting", "reason": None, "elapsed_seconds": 0.0,
         "worker_pid": None, "exit_code": None, "last_heartbeat_seconds": None,
@@ -128,6 +166,7 @@ def run_worker(argv, *, policy, state_root, run_id, attempt_id, cancel=None):
             raise RuntimeError("lifecycle event bound")
         try:
             audit.write(json.dumps({"event": kind, "run_id": run_id, "attempt_id": attempt_id,
+                                    "audit_context": audit_context_record,
                                     "elapsed_seconds": round(time.monotonic() - started, 6)}) + "\n")
             audit.flush()
             os.fsync(audit.fileno())
