@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {observer} from './observer.mjs';
+const o=observer({capacity:2,modelVersion:'synthetic-v0',clock:()=> '2026-01-01T00:00:00Z'});
+const a=o.record([.8,.1,0,0,0]);
+assert.deepEqual(a.active,['engineering']);
+assert.equal(o.snapshot()[0].clusters[0].state,'entered');
+o.record([.5,0,0,0,0],a.active);
+assert.equal(o.snapshot()[1].clusters[0].state,'retained');
+o.record([.1,0,0,0,0],a.active);
+assert.equal(o.snapshot()[1].clusters[0].state,'exited');
+assert.equal(o.since(0).gap,true);
+assert.equal(o.since(2).records.length,1);
+const copy=o.snapshot();copy[0].clusters[0].score=999;
+assert.equal(o.snapshot()[0].clusters[0].score,.5);
+assert.throws(()=>o.record([NaN,0,0,0,0]));
+assert.throws(()=>o.since(4));
+console.log('9 observation assertions passed');
