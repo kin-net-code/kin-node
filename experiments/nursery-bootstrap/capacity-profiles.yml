@@ -1,0 +1,29 @@
+# Proposed admission profiles, not measurements or active controller settings.
+schema: kin.host-capacity/1
+profiles:
+  compact_bootstrap:
+    minimum_detected_ram_mib: 7168
+    reserve_available_ram_mib: 2304
+    max_live_guests: 1
+    guest_defaults:
+      vcpus: 1
+      ram_mib: 768
+      cpu_execution_cap_percent: 50
+      network: none
+  quad_core_24gb:
+    minimum_detected_ram_mib: 20480
+    minimum_physical_cores: 4
+    reserve_available_ram_mib: 6144
+    reserve_physical_cores: 2
+    max_live_guests: 2
+    max_total_guest_vcpus: 2
+    guest_defaults:
+      vcpus: 1
+      ram_mib: 1536
+      cpu_execution_cap_percent: 50
+      network: none
+# Before creating any guest, measure actual host memory availability, physical
+# topology, disk headroom, active guests and load. Enforce both per-guest and
+# aggregate limits. Do not count SMT threads as extra physical cores. Existing
+# VM deadlines, owned-resource cleanup and no-sharing requirements still apply.
+# Raise limits only after measured contention and recovery tests.
