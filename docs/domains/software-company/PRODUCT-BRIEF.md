@@ -162,11 +162,14 @@ manifest and current primary-source comparisons.
 
 ## Required task supervision and audit
 
-Every dispatched task requires a supervisor outside its worker: an unconditional
-wall deadline, separate heartbeat and progress-idle limits, bounded output and
-cancellation. Heartbeat is liveness, not progress; worker progress claims remain
-labelled as claims unless independently verified. No heartbeat or claim extends
-the hard worker deadline.
+Every dispatched task declares an enforced execution deadline or monitored
+liveness lease outside its worker. Long-running or multi-stage workers require
+an unconditional wall deadline and separate heartbeat/progress-idle checks;
+short bounded tasks can use a hard deadline with start and terminal receipts.
+Provider-specific liveness signals must be explicit. Bound output and provide
+cancellation where the execution interface supports it. Heartbeat is liveness,
+not progress; worker progress claims remain labelled as claims unless independently
+verified. No heartbeat or claim extends a hard worker deadline.
 
 Retain private bounded lifecycle logs and durable receipts linking run/attempt,
 context/runtime, timings, state/reason, last liveness/progress and partial artifacts.
