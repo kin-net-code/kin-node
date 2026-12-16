@@ -4,6 +4,17 @@
 nothing has been deployed, purchased or connected. The delivery lead will attach
 this brief to the canonical parent work record.
 
+**Development approach:** start standards-aware and use a short prototyping
+notice for new bounded investigations. Adopt further requirements selectively
+as their value becomes clear, especially when a client-noticed problem would
+have been prevented. These acceptance conditions describe the intended
+delivered capability; an offline experiment need not complete the whole product
+journey before proceeding. Preserve existing component guarantees and satisfy
+the relevant effect and operational conditions before live use. Announce
+material mode changes briefly; discuss only choices that need it. See the
+[adopted procedure](https://github.com/kin-net-code/kin-network/blob/1139630c84030fcf25887507bc15dfb58854a765/docs/engineering/STANDARDS-TAILORING.md)
+and [repository adoption record](../../../STANDARDS.md).
+
 ## Outcome and boundary
 
 A user launches an **isolated Kin domain**, selects the **Software Company
