@@ -1,0 +1,36 @@
+name: Standards advisory
+
+on:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: standards-notice
+  cancel-in-progress: false
+
+jobs:
+  notice:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Test advisory behavior offline
+        run: python3 -m unittest discover -s scripts/tests -p test_standards_notice.py -v
+      - name: Update the advisory delivery mirror
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python3 scripts/standards_notice.py
+          --standards-ref 1139630c84030fcf25887507bc15dfb58854a765
+          --repository "$GITHUB_REPOSITORY"
+          --revision "$GITHUB_SHA"
+          --apply
