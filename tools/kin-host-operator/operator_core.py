@@ -25,9 +25,13 @@ import time
 import uuid
 
 
+class CapacityFullError(RuntimeError):
+    """The owner's explicitly configured retained-receipt limit was reached."""
+
+
 class HostOperator:
     def __init__(self, db_path, cwd_root, principal, *, shell="/bin/sh", env=None,
-                 max_timeout_seconds=30, max_output_bytes=16384, max_jobs=128):
+                 max_timeout_seconds=30, max_output_bytes=16384, max_jobs=0):
         self.root = Path(cwd_root).resolve(strict=True)
         if not self.root.is_dir() or principal is None:
             raise ValueError("directory root and principal required")
@@ -39,7 +43,8 @@ class HostOperator:
         if (isinstance(max_timeout_seconds, bool) or not isinstance(max_timeout_seconds, (int, float))
                 or not math.isfinite(max_timeout_seconds) or max_timeout_seconds <= 0):
             raise ValueError("invalid timeout ceiling")
-        if any(type(v) is not int or v <= 0 for v in (max_output_bytes, max_jobs)):
+        if (type(max_output_bytes) is not int or max_output_bytes <= 0
+                or type(max_jobs) is not int or max_jobs < 0):
             raise ValueError("invalid retention ceilings")
         self.max_timeout = max_timeout_seconds
         self.max_output = max_output_bytes
@@ -115,10 +120,13 @@ class HostOperator:
     def status(self, principal):
         with self._lock:
             self._authorize(principal)
+            retained = self._db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
             return {"busy": self._active is not None,
                     "blocked_unknown": self._storage_failed or bool(self._db.execute("SELECT 1 FROM jobs WHERE state='unknown' LIMIT 1").fetchone()),
-                    "retained_jobs": self._db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],
-                    "max_jobs": self.max_jobs}
+                    "retained_jobs": retained,
+                    "max_jobs": self.max_jobs,
+                    "retention_unlimited": self.max_jobs == 0,
+                    "capacity_full": self.max_jobs > 0 and retained >= self.max_jobs}
 
     def submit(self, principal, request_id, command, *, cwd=".",
                timeout_seconds=10, output_limit_bytes=4096):
@@ -154,8 +162,10 @@ class HostOperator:
             if not directory.is_dir():
                 raise ValueError("cwd is not an existing directory")
             status = self.status(principal)
-            if status["busy"] or status["blocked_unknown"] or status["retained_jobs"] >= self.max_jobs:
-                raise RuntimeError("operator busy, restart uncertain, or request ledger full")
+            if status["busy"] or status["blocked_unknown"]:
+                raise RuntimeError("operator busy or restart uncertain")
+            if status["capacity_full"]:
+                raise CapacityFullError("request ledger full")
             job_id = str(uuid.uuid4())
             self._write("""INSERT INTO jobs
                 (job_id,request_id,request_hash,command_sha256,cwd,timeout_seconds,

@@ -1,7 +1,7 @@
 # Validation scope
 
 The source increment is a provisional implementation, with a stable generic
-command interface. The local suite passed 26 tests with no failures, errors or
+command interface. The local suite passed 31 tests with no failures, errors or
 skips, including a separate-process MCP stdio marker submission, independent job
 readback and duplicate suppression. No live host deployment, metadata refresh, root enrollment, network
 mutation, paid request or inference job is part of this validation.
@@ -10,6 +10,16 @@ The tests use private temporary directories, synthetic request IDs and harmless
 local shell commands. They distinguish command execution, return-code evidence,
 duplicate suppression, uncertain recovery, cancellation, timeout, output limits,
 principal checks and MCP lifecycle behaviour. Host acceptance remains pending.
+
+The receipt-capacity regression executes 130 sequential real commands, retains
+every receipt, restarts on the same SQLite database, reads the earliest/latest
+receipts and resubmits their request IDs without additional side effects. A new
+command then runs after restart. A separate case fills an explicitly finite
+ledger and reopens it with unlimited retention without deleting rows. The real
+MCP stdio test exercises `--max-retained-jobs 1`, distinct `capacity_full`
+reporting and duplicate replay while full. Negative and noninteger limits are
+rejected. Existing single-concurrency, timeout, cancellation, output-bound and
+unknown-restart tests remain passing.
 
 The manual workflow is staged but has not been dispatched in this increment.
 A complete base-repository/history privacy scan and clean-runner release audit

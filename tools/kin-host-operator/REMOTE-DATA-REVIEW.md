@@ -22,7 +22,11 @@ Command output may expose secrets if a command reads them. The runner does not
 pretend to solve that with redaction. Keep prompts/arguments credential-free,
 use an account that cannot read transport/admin secrets, and select outputs
 that are appropriate for the connected client. Raw results stay out of public
-Git. Storage is private and bounded to 128 request records in this preview.
+Git. Storage stays private. The capacity repair retains all receipts by default
+on the owner's local disk; each output remains bounded to 16 KiB. An explicit
+positive retained-receipt ceiling is available. No automatic deletion, remote
+archival or additional recipient is introduced. The operator must manage disk
+capacity and retention without discarding uncertain results or retry identity.
 
 The source review accepts these as the declared requirements of a prototype.
 Live acceptance still needs inspection of the real authenticated route, its

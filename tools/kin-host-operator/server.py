@@ -9,7 +9,7 @@ import os
 import signal
 import sys
 
-from operator_core import HostOperator
+from operator_core import CapacityFullError, HostOperator
 
 PROTOCOL = "2025-11-25"
 MAX_MESSAGE_BYTES = 16384
@@ -131,6 +131,7 @@ class Adapter:
             except (PermissionError, ValueError, RuntimeError) as exc:
                 kind = ("unauthorized" if isinstance(exc, PermissionError) else
                         "invalid_request" if isinstance(exc, ValueError) else
+                        "capacity_full" if isinstance(exc, CapacityFullError) else
                         "operator_unavailable")
                 result = {"content": [{"type": "text", "text": kind}],
                           "isError": True}
@@ -163,10 +164,22 @@ def serve(adapter, source, sink):
             sink.flush()
 
 
+def _retained_limit(value):
+    try:
+        limit = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected a nonnegative integer") from None
+    if limit < 0:
+        raise argparse.ArgumentTypeError("expected a nonnegative integer")
+    return limit
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state-dir", required=True)
     parser.add_argument("--work-root", required=True)
+    parser.add_argument("--max-retained-jobs", type=_retained_limit, default=0,
+                        help="Retained-receipt ceiling; 0 keeps all receipts without a lifetime job quota (default).")
     parser.add_argument("--owner-stdio-grant", action="store_true",
                         help="Confirm that this private pipe is available only to the authorized owner client.")
     args = parser.parse_args()
@@ -177,7 +190,8 @@ def main():
     # Launcher must keep transport credentials in its own process. They are not
     # needed by this adapter, and child environment is built by HostOperator.
     operator = HostOperator(os.path.join(args.state_dir, "jobs.sqlite3"),
-                            args.work_root, principal, max_timeout_seconds=300)
+                            args.work_root, principal, max_timeout_seconds=300,
+                            max_jobs=args.max_retained_jobs)
     def stop(_signum, _frame):
         raise SystemExit(0)
     signal.signal(signal.SIGTERM, stop)

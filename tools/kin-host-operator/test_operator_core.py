@@ -7,7 +7,7 @@ import unittest
 import uuid
 from unittest.mock import patch
 
-from operator_core import HostOperator
+from operator_core import CapacityFullError, HostOperator
 
 
 class OperatorTests(unittest.TestCase):
@@ -124,8 +124,66 @@ class OperatorTests(unittest.TestCase):
         self.op.max_jobs = 1
         job = self.finished(self.submit("pwd"))
         self.assertEqual(job["output"].strip(), str(self.root))
-        with self.assertRaises(RuntimeError):
+        self.assertTrue(self.op.status(self.token)["capacity_full"])
+        self.assertFalse(self.op.status(self.token)["retention_unlimited"])
+        with self.assertRaises(CapacityFullError):
             self.submit("printf ledger-full")
+
+    def test_more_than_128_completed_commands_keep_receipts_and_dedupe_after_restart(self):
+        requests = []
+        for number in range(130):
+            request_id = str(uuid.uuid4())
+            command = "printf x >> counter; printf 'receipt-%s'" % number
+            receipt = self.finished(self.op.submit(
+                self.token, request_id, command, timeout_seconds=1))
+            self.assertEqual(receipt["state"], "succeeded")
+            self.assertEqual(receipt["output"], "receipt-%s" % number)
+            requests.append((request_id, command, receipt))
+
+        status = self.op.status(self.token)
+        self.assertEqual(status["retained_jobs"], 130)
+        self.assertEqual(status["max_jobs"], 0)
+        self.assertTrue(status["retention_unlimited"])
+        self.assertFalse(status["capacity_full"])
+        self.assertFalse(status["busy"])
+
+        self.op.close()
+        self.op = HostOperator(self.db, self.root, self.token, max_timeout_seconds=2)
+        for request_id, command, receipt in (requests[0], requests[-1]):
+            self.assertEqual(self.op.read(self.token, receipt["job_id"]), receipt)
+            self.assertEqual(self.op.submit(
+                self.token, request_id, command, timeout_seconds=1), receipt)
+        self.assertEqual((self.root / "counter").read_text(), "x" * 130)
+        self.finished(self.submit("printf y >> counter"))
+        self.assertEqual((self.root / "counter").read_text(), "x" * 130 + "y")
+        self.assertEqual(self.op.status(self.token)["retained_jobs"], 131)
+
+    def test_full_finite_ledger_recovers_by_configuration_without_deleting_rows(self):
+        self.op.max_jobs = 1
+        request_id = str(uuid.uuid4())
+        command = "printf once >> marker"
+        receipt = self.finished(self.op.submit(
+            self.token, request_id, command, timeout_seconds=1))
+        with self.assertRaises(CapacityFullError):
+            self.submit("printf forbidden >> marker")
+        self.assertEqual(self.op.submit(
+            self.token, request_id, command, timeout_seconds=1), receipt)
+        self.assertEqual((self.root / "marker").read_text(), "once")
+
+        self.op.close()
+        self.op = HostOperator(self.db, self.root, self.token,
+                               max_timeout_seconds=2, max_jobs=0)
+        self.assertEqual(self.op.read(self.token, receipt["job_id"]), receipt)
+        self.assertFalse(self.op.status(self.token)["capacity_full"])
+        self.finished(self.submit("printf later >> marker"))
+        self.assertEqual((self.root / "marker").read_text(), "oncelater")
+        self.assertEqual(self.op.status(self.token)["retained_jobs"], 2)
+
+    def test_retained_ceiling_rejects_noninteger_and_negative_values(self):
+        for invalid in (-1, 0.5, "0", None, True):
+            with self.subTest(value=invalid), self.assertRaises(ValueError):
+                HostOperator(self.root / "invalid.sqlite", self.root,
+                             self.token, max_jobs=invalid)
 
     def test_close_cancels_silent_command(self):
         job = self.submit("sleep 10", timeout_seconds=2)

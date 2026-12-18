@@ -84,16 +84,49 @@ controls and are not bypassed by this runner.
 - Same request UUID and payload returns the existing receipt, including after
   a normal restart. Conflicting reuse fails. An interrupted running receipt
   becomes `unknown`; it is never automatically replayed.
-- The preview retains at most 128 requests and refuses fresh work when full.
-  It has no automatic eviction or archival. This conservative prototype limit
-  is not the eventual operations service's lifetime quota. Archive/reconcile
-  under owner control; never erase uncertainty merely to admit more work.
+- Completed receipts do not limit the number of commands the service can run
+  over its lifetime. By default it retains all receipts on private local disk:
+  `HostOperator(max_jobs=0)` or `--max-retained-jobs 0`. One command at a time,
+  runtime limits and each receipt's output limit still apply. Disk history can
+  grow; this prototype does not delete, evict or automatically archive receipts.
+  An owner who needs a finite ceiling can set `--max-retained-jobs N` (or
+  `max_jobs=N` when embedding the API). At that ceiling, `kin_host_status`
+  reports `capacity_full: true` and a fresh command returns `capacity_full`.
+  Duplicate request IDs still return their retained receipts even when full.
+  `max_jobs: 0` and `retention_unlimited: true` identify unlimited history.
 - Cancellation and timeouts stop the owned process group on a best-effort
   basis. Commands can deliberately detach or affect external systems. The
   runner is not a sandbox, rollback engine or cgroup supervisor.
 - EOF or normal shutdown cancels the active command. This is a provisional
   session service, not a claim that jobs survive loss of their operator process.
   Keep persistent service deployment and crash recovery as explicit later work.
+
+### Receipt capacity recovery
+
+The earlier prototype stopped accepting commands after 128 completed requests.
+This was a lifetime history cap, not a concurrent-job limit. Selectively adopting
+a capacity regression test fixes the observed outage while preserving the
+existing ledger, retry identity and execution constraints. Automatic archival
+and an operator reconciliation API remain deferred.
+
+No database migration is required. Stop an idle launcher, retain a consistent
+backup of its private ledger and source, then restart the updated runner against
+that same ledger with `max_jobs=0` (the new default). Embedded launchers that
+explicitly pass a finite limit must update that argument separately. Do not
+delete rows or reset the ledger: that would permit old request IDs to execute
+again. Verify the new status, an old receipt, and a fresh command. Restore the
+previous source if acceptance fails; the original receipt data remains intact.
+
+For the specific Pioneer installation inspected on 18 December 2026,
+`repair_pioneer_capacity.py` is a fingerprint-bound administrator repair. It
+updates both known component copies, preserves the effective bridge import
+path, backs up source and SQLite, and checks that every original receipt is
+unchanged. It refuses active or uncertain work and unrecognized source. The
+embedded transformations produce the same core/server files tested here; the
+compression only permits delivery through the existing workspace courier.
+The script must run through the owner's existing local sudo route. Staging it
+in the restricted courier workspace does not execute it or widen that worker's
+authority. Verify new admission through the authenticated MCP route afterward.
 
 ## Acceptance and graduation
 

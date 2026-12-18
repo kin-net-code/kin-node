@@ -114,12 +114,31 @@ class ProtocolTests(unittest.TestCase):
 class StdioExecutionTests(unittest.TestCase):
     @unittest.skipIf(os.geteuid() == 0, "server intentionally refuses root launch")
     def test_real_marker_readback_and_dedup_through_stdio(self):
+        self.exercise_stdio()
+
+    @unittest.skipIf(os.geteuid() == 0, "server intentionally refuses root launch")
+    def test_configured_capacity_has_distinct_error_and_keeps_duplicate_receipt(self):
+        self.exercise_stdio(("--max-retained-jobs", "1"), expected_limit=1)
+
+    def test_negative_retained_limit_is_a_cli_argument_error(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            result = subprocess.run(
+                [sys.executable, "-B", str(Path(__file__).with_name("server.py")),
+                 "--state-dir", str(root / "state"), "--work-root", str(root),
+                 "--owner-stdio-grant", "--max-retained-jobs", "-1"],
+                capture_output=True, timeout=3)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn(b"expected a nonnegative integer", result.stderr)
+            self.assertFalse((root / "state").exists())
+
+    def exercise_stdio(self, extra_args=(), expected_limit=0):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             process = subprocess.Popen(
                 [sys.executable, "-B", str(Path(__file__).with_name("server.py")),
                  "--state-dir", str(root / "state"), "--work-root", str(root),
-                 "--owner-stdio-grant"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                 "--owner-stdio-grant", *extra_args], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE)
             buffer = bytearray()
 
@@ -150,6 +169,9 @@ class StdioExecutionTests(unittest.TestCase):
                                     "capabilities": {}, "clientInfo": {"name": "synthetic-test", "version": "1"}})
                 send("notifications/initialized", request_id=None)
                 self.assertEqual(4, len(send("tools/list")["result"]["tools"]))
+                status = send("tools/call", {"name": "kin_host_status"})["result"]["structuredContent"]
+                self.assertEqual(expected_limit, status["max_jobs"])
+                self.assertEqual(expected_limit == 0, status["retention_unlimited"])
                 malformed = send("tools/call", {"name": "kin_host_exec", "arguments": {
                     "request_id": str(uuid.uuid4()), "command": "\ud800"}})
                 self.assertTrue(malformed["result"]["isError"])
@@ -170,6 +192,15 @@ class StdioExecutionTests(unittest.TestCase):
                 duplicate = send("tools/call", {"name": "kin_host_exec", "arguments": arguments})
                 self.assertEqual(job_id, duplicate["result"]["structuredContent"]["job_id"])
                 self.assertEqual("x", (root / "marker.txt").read_text())
+                if expected_limit == 1:
+                    status = send("tools/call", {"name": "kin_host_status"})["result"]["structuredContent"]
+                    self.assertTrue(status["capacity_full"])
+                    rejected = send("tools/call", {"name": "kin_host_exec", "arguments": {
+                        "request_id": str(uuid.uuid4()),
+                        "command": "printf unexpected >> marker.txt"}})["result"]
+                    self.assertTrue(rejected["isError"])
+                    self.assertEqual(rejected["content"][0]["text"], "capacity_full")
+                    self.assertEqual("x", (root / "marker.txt").read_text())
             finally:
                 process.stdin.close()
                 try:

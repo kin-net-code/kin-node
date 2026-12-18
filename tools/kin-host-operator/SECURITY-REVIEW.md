@@ -29,8 +29,14 @@ product capability and must match the installed standing grant.
 Commands are bounded in input size, concurrent count, runtime and retained
 output. A private SQLite ledger persists deduplication before dispatch. It
 stores a hash rather than raw commands; bounded output and relative paths can
-still be sensitive and remain private. The default 128-record cap bounds normal
-retained job data; no automatic retry or eviction loses uncertain requests.
+still be sensitive and remain private. The default `max_jobs=0` retains all
+receipts on disk without a lifetime command quota; per-receipt output stays
+bounded but total private history is unbounded. This explicit prototype choice
+preserves every request ID and result after the former 128-record operational
+outage. An owner can configure a positive retained-receipt ceiling, which
+reports `capacity_full` without admitting fresh work. No automatic retry,
+deletion or eviction loses uncertain requests. Disk capacity and retention need
+operator management; disk-write uncertainty continues to block execution.
 No claim is made that arbitrary commands cannot consume disk outside the ledger.
 
 ## Failure and cleanup
