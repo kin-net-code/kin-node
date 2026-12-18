@@ -11,6 +11,8 @@ import unittest
 import uuid
 
 from server import Adapter, MAX_MESSAGE_BYTES, TOOLS, serve
+from operator_core import (BusyError, CapacityFullError, LedgerError,
+                           PreemptionError, UnknownStateError)
 
 
 class FakeOperator:
@@ -24,6 +26,10 @@ class FakeOperator:
     def status(self, principal):
         self.calls.append((principal,))
         return {"busy": False}
+
+    def clear(self, principal):
+        self.calls.append((principal, "clear"))
+        return {"cleared_jobs": 2, "archived_jobs": 2}
 
 
 class ProtocolTests(unittest.TestCase):
@@ -44,7 +50,7 @@ class ProtocolTests(unittest.TestCase):
     def test_requires_initialization(self):
         self.assertIn("error", self.request("tools/list"))
         self.ready()
-        self.assertEqual(4, len(self.request("tools/list")["result"]["tools"]))
+        self.assertEqual(5, len(self.request("tools/list")["result"]["tools"]))
 
     def test_arbitrary_command_reaches_shared_api(self):
         self.ready()
@@ -53,6 +59,33 @@ class ProtocolTests(unittest.TestCase):
         self.assertFalse(result["result"]["isError"])
         self.assertIs(self.operator.calls[0][0], self.principal)
         self.assertEqual("printf '%s' arbitrary", self.operator.calls[0][2])
+
+    def test_force_and_clear_reach_core_without_caller_selected_identity(self):
+        self.ready()
+        result = self.request("tools/call", {"name": "kin_host_exec", "arguments": {
+            "request_id": "synthetic", "command": "true", "force": True}})
+        self.assertFalse(result["result"]["isError"])
+        self.assertTrue(self.operator.calls[0][3]["force"])
+        cleared = self.request("tools/call", {"name": "kin_host_clear"})
+        self.assertEqual(cleared["result"]["structuredContent"]["cleared_jobs"], 2)
+        self.assertEqual(self.operator.calls[1], (self.principal, "clear"))
+        for arguments in ({"cancel_active": True}, {"principal": "other"}, {"force": True}):
+            result = self.request("tools/call", {"name": "kin_host_clear", "arguments": arguments})
+            self.assertTrue(result["result"]["isError"])
+        self.assertEqual(len(self.operator.calls), 2)
+
+    def test_typed_operator_failures_report_static_codes_without_private_details(self):
+        self.ready()
+        for error in (BusyError, CapacityFullError, LedgerError,
+                      PreemptionError, UnknownStateError):
+            def fail(*args):
+                raise error("private failure detail")
+            self.operator.status = fail
+            with self.subTest(error=error):
+                result = self.request("tools/call", {"name": "kin_host_status"})["result"]
+                self.assertTrue(result["isError"])
+                self.assertEqual(result["content"][0]["text"], error.code)
+                self.assertNotIn("private failure detail", json.dumps(result))
 
     def test_cannot_supply_actor_or_target(self):
         self.ready()
@@ -109,6 +142,13 @@ class ProtocolTests(unittest.TestCase):
         execution = next(t for t in TOOLS if t["name"] == "kin_host_exec")
         self.assertFalse(execution["annotations"]["readOnlyHint"])
         self.assertTrue(execution["annotations"]["openWorldHint"])
+        force = execution["inputSchema"]["properties"]["force"]
+        self.assertEqual(force["type"], "boolean")
+        self.assertFalse(force["default"])
+        self.assertIn("wait for its cleanup", force["description"])
+        clear = next(t for t in TOOLS if t["name"] == "kin_host_clear")
+        self.assertFalse(clear["annotations"]["readOnlyHint"])
+        self.assertEqual(clear["inputSchema"]["properties"], {})
 
 
 class StdioExecutionTests(unittest.TestCase):
@@ -168,7 +208,7 @@ class StdioExecutionTests(unittest.TestCase):
                 send("initialize", {"protocolVersion": "2025-11-25",
                                     "capabilities": {}, "clientInfo": {"name": "synthetic-test", "version": "1"}})
                 send("notifications/initialized", request_id=None)
-                self.assertEqual(4, len(send("tools/list")["result"]["tools"]))
+                self.assertEqual(5, len(send("tools/list")["result"]["tools"]))
                 status = send("tools/call", {"name": "kin_host_status"})["result"]["structuredContent"]
                 self.assertEqual(expected_limit, status["max_jobs"])
                 self.assertEqual(expected_limit == 0, status["retention_unlimited"])
@@ -201,6 +241,35 @@ class StdioExecutionTests(unittest.TestCase):
                     self.assertTrue(rejected["isError"])
                     self.assertEqual(rejected["content"][0]["text"], "capacity_full")
                     self.assertEqual("x", (root / "marker.txt").read_text())
+                    forced = send("tools/call", {"name": "kin_host_exec", "arguments": {
+                        "request_id": str(uuid.uuid4()), "force": True,
+                        "command": "printf y >> marker.txt"}})["result"]
+                    self.assertFalse(forced["isError"])
+                    forced_id = forced["structuredContent"]["job_id"]
+                    deadline = time.monotonic() + 3
+                    while True:
+                        receipt = send("tools/call", {"name": "kin_host_job", "arguments": {
+                            "job_id": forced_id}})["result"]["structuredContent"]
+                        if receipt["state"] != "running":
+                            break
+                        self.assertLess(time.monotonic(), deadline)
+                        time.sleep(0.01)
+                    self.assertEqual(receipt["state"], "succeeded")
+                    self.assertTrue(receipt["force_requested"])
+                    cleared = send("tools/call", {"name": "kin_host_clear"})["result"]["structuredContent"]
+                    self.assertEqual(cleared["cleared_jobs"], 2)
+                    self.assertEqual(cleared["retained_jobs"], 0)
+                    self.assertEqual(cleared["archived_jobs"], 2)
+                    archived = send("tools/call", {"name": "kin_host_exec", "arguments": {
+                        **arguments, "force": True}})["result"]["structuredContent"]
+                    self.assertEqual(archived["job_id"], job_id)
+                    self.assertTrue(archived["archived"])
+                    self.assertEqual(archived["output"], "KIN-OPERATOR-LOCAL\n")
+                    self.assertEqual("xy", (root / "marker.txt").read_text())
+                    invalid_force = send("tools/call", {"name": "kin_host_exec", "arguments": {
+                        "request_id": str(uuid.uuid4()), "command": "true", "force": 1}})["result"]
+                    self.assertTrue(invalid_force["isError"])
+                    self.assertEqual(invalid_force["content"][0]["text"], "invalid_request")
             finally:
                 process.stdin.close()
                 try:

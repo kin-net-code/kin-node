@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "basis": "Exact permitted staged shell-candidate sources; installed files have not been inspected or attested.",
+  "bridge": {
+    "path": "/opt/kin-host-operator-shell/bridge_server.py",
+    "before_sha256": "86cab6604a9a11a57e45553295bc9209fa1438a9d5da6e557567858b015ab926",
+    "after_sha256": "908b7327762bbebcf80e2432f1dbe3d5001f7640509ce8933b4123754dfd3c4e",
+    "replacement_utf8": "\"\"\"Root-installed Unix route to the unmodified provisional component.\"\"\"\nimport argparse\nimport json\nimport os\nfrom pathlib import Path\nimport select\nimport signal\nimport socket\nimport struct\nimport sys\nsys.path.insert(0, '/opt/kin-host-operator/component')\nfrom operator_core import HostOperator, OperatorError\nfrom server import Adapter\n\n\ndef peer_allowed(pid, uid, policy):\n    if uid == 0:\n        return True  # Local administrator validation belongs to the granted domain.\n    if uid != policy['gateway_uid']:\n        return False\n    try:\n        with os.fdopen(os.pidfd_open(pid), 'rb') as pidfd:\n            poll = select.poll(); poll.register(pidfd, select.POLLIN)\n            if poll.poll(0): return False\n            group = Path(f'/proc/{pid}/cgroup').read_text()\n            expected = '0::' + policy['gateway_cgroup']\n            return expected in group.splitlines() and not poll.poll(0)\n    except (OSError, ValueError):\n        return False\n\n\nMAX_REQUEST_BYTES = 65536\n\n\ndef serve(conn, adapter, policy):\n    conn.settimeout(5)\n    try:\n        pid, uid, _ = struct.unpack('3i', conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))\n        if not peer_allowed(pid, uid, policy):\n            raise PermissionError()\n        raw = b''\n        while not raw.endswith(b'\\n') and len(raw) <= MAX_REQUEST_BYTES:\n            part = conn.recv(MAX_REQUEST_BYTES + 1 - len(raw))\n            if not part: break\n            raw += part\n        if len(raw) > MAX_REQUEST_BYTES or not raw.endswith(b'\\n') or raw.count(b'\\n') != 1:\n            raise ValueError()\n        req = json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(ValueError()))\n        if type(req) is not dict or set(req) != {'name', 'arguments'}:\n            raise ValueError()\n        response = {'ok': True, 'result': adapter.call(req['name'], req['arguments'])}\n    except PermissionError:\n        response = {'ok': False, 'error': 'unauthorized_route'}\n    except ValueError:\n        response = {'ok': False, 'error': 'invalid_request'}\n    except OperatorError as exc:\n        response = {'ok': False, 'error': exc.code}\n    except RuntimeError:\n        response = {'ok': False, 'error': 'operator_unavailable'}\n    except Exception:\n        response = {'ok': False, 'error': 'operator_error'}\n    try: conn.sendall(json.dumps(response).encode() + b'\\n')\n    except OSError: pass\n\n\ndef main():\n    if os.geteuid() == 0: raise RuntimeError('non-root backend required')\n    if os.environ.get('LISTEN_PID') != str(os.getpid()) or os.environ.get('LISTEN_FDS') != '1':\n        raise RuntimeError('systemd socket required')\n    from shell_scope import ShellScope\n\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument('--policy', type=Path, required=True)\n    parser.add_argument('--state-dir', type=Path, required=True)\n    config = parser.parse_args()\n    os.umask(0o077)\n    policy = json.loads(config.policy.read_bytes())\n    principal = object()\n    operator = HostOperator(config.state_dir / 'jobs.sqlite3', config.state_dir,\n                            principal, max_timeout_seconds=300)\n    adapter = ShellScope(operator, principal)\n    def stop(*_): raise SystemExit(0)\n    signal.signal(signal.SIGTERM, stop); signal.signal(signal.SIGINT, stop)\n    try:\n        with socket.socket(fileno=3) as listener:\n            while True:\n                conn, _ = listener.accept()\n                with conn: serve(conn, adapter, policy)\n    finally: operator.close()\n\nif __name__ == '__main__': main()\n",
+    "expected_owner_uid": 0,
+    "expected_owner_gid": 0,
+    "expected_mode": 420
+  },
+  "required_source_files": [
+    {
+      "path": "/opt/kin-host-operator-shell/shell_scope.py",
+      "sha256": "566514c631fdc664e83ecc7de1cc853bd771961bcd65df9786da8b28a0d62bdb",
+      "expected_owner_uid": 0,
+      "expected_owner_gid": 0,
+      "expected_mode": 420
+    },
+    {
+      "path": "/opt/kin-host-operator-shell/bridge_client.py",
+      "sha256": "eb72f7fc8420036987fe3db6138b445228fd7e99c6e53409a29623733f288309",
+      "expected_owner_uid": 0,
+      "expected_owner_gid": 0,
+      "expected_mode": 420
+    },
+    {
+      "path": "/opt/kin-host-operator-shell/identity_scope.py",
+      "sha256": "afc1fb3a4f67deee065489c2771c0385210486b013e015d27834584dc887cc6b",
+      "expected_owner_uid": 0,
+      "expected_owner_gid": 0,
+      "expected_mode": 420
+    }
+  ],
+  "component_import_path": "/opt/kin-host-operator/component",
+  "gateway": {
+    "installed_sha256": null,
+    "required_source_fragments": [
+      "sys.path.insert(0, '/opt/kin-host-operator-shell')",
+      "from shell_scope import NAMES as HOST_NAMES, TOOLS as HOST_TOOLS",
+      "from bridge_client import call as host_call",
+      "TOOLS.extend(HOST_TOOLS)"
+    ],
+    "source_fragments_basis": "Pinned staged config/gateway.patch; installed gateway and actual host_call dispatch branch remain unverified.",
+    "reload_user_unit": "kin-access-tunnel.service",
+    "reload_basis": "Staged deployment helper restarts the existing gateway owner user unit with runuser and that owner UID runtime environment.",
+    "gateway_relative_path": "kin-access/mcp_server.py",
+    "owner_resolution": "Resolve the unique existing Unix user whose owned file at home/gateway_relative_path matches the expected source. Refuse ambiguous or absent matches; do not create or change routes."
+  },
+  "identity_policy": "Unchanged. Reserved host.identity.v1 accepts exactly request_id and command; any force field is rejected before command submission.",
+  "clear_arguments": {},
+  "on_transport_verification_mismatch": "Skip transport patch and gateway reload; core admission repair may still proceed under its independent source and ledger checks."
+}

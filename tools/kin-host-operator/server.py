@@ -9,7 +9,7 @@ import os
 import signal
 import sys
 
-from operator_core import CapacityFullError, HostOperator
+from operator_core import HostOperator, OperatorError
 
 PROTOCOL = "2025-11-25"
 MAX_MESSAGE_BYTES = 16384
@@ -32,10 +32,19 @@ TOOLS = [
           "Execute an arbitrary shell command under the configured host operator "
           "account. This can change files or use network access allowed to that "
           "account. No additional privileges are granted. Supply a stable UUID "
-          "request_id; read the returned job instead of replaying uncertain work.",
+          "request_id; read the returned job instead of replaying uncertain work. "
+          "force=true cancels and joins active work, overrides the receipt cap, "
+          "and explicitly acknowledges old unknown outcomes without relabeling them. "
+          "It cannot bypass failed durable writes or guarantee reversal of external effects.",
           {"request_id": {"type": "string", "format": "uuid"},
            "command": {"type": "string", "minLength": 1, "maxLength": 8192},
            "cwd": {"type": "string", "default": "."},
+           "force": {"type": "boolean", "default": False,
+                     "description": "Explicitly cancel active work and wait for its cleanup, "
+                     "bypass the retained-receipt cap, and record acknowledgment of old "
+                     "unknown outcomes without changing their state. Duplicate request IDs "
+                     "return their original receipt without preemption. This does not grant "
+                     "permissions, bypass durable-write failure, or reverse external effects."},
            "timeout_seconds": {"type": "number", "exclusiveMinimum": 0,
                                "maximum": 300, "default": 30},
            "output_limit_bytes": {"type": "integer", "minimum": 1,
@@ -51,6 +60,11 @@ TOOLS = [
     _tool("kin_host_status", "Read availability and retained-job limits for "
           "this provisional operator. Service availability is not live host acceptance.",
           {}, (), True),
+    _tool("kin_host_clear", "Clear retained completed receipts into the private archive. "
+          "Archived output, status and request-ID deduplication remain available. "
+          "Running jobs and unacknowledged unknown jobs stay retained; no shell is cancelled. "
+          "This control works independently of command admission and receipt capacity.",
+          {}),
 ]
 
 
@@ -75,11 +89,14 @@ class Adapter:
                 self.principal, arguments["request_id"], arguments["command"],
                 cwd=arguments.get("cwd", "."),
                 timeout_seconds=arguments.get("timeout_seconds", 30),
-                output_limit_bytes=arguments.get("output_limit_bytes", 4096))
+                output_limit_bytes=arguments.get("output_limit_bytes", 4096),
+                force=arguments.get("force", False))
         if name == "kin_host_job":
             return self.operator.read(self.principal, arguments["job_id"])
         if name == "kin_host_cancel":
             return self.operator.cancel(self.principal, arguments["job_id"])
+        if name == "kin_host_clear":
+            return self.operator.clear(self.principal)
         return self.operator.status(self.principal)
 
     @staticmethod
@@ -131,7 +148,7 @@ class Adapter:
             except (PermissionError, ValueError, RuntimeError) as exc:
                 kind = ("unauthorized" if isinstance(exc, PermissionError) else
                         "invalid_request" if isinstance(exc, ValueError) else
-                        "capacity_full" if isinstance(exc, CapacityFullError) else
+                        exc.code if isinstance(exc, OperatorError) else
                         "operator_unavailable")
                 result = {"content": [{"type": "text", "text": kind}],
                           "isError": True}

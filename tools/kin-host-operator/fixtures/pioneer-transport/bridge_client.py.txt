@@ -1,0 +1,32 @@
+"""Composition client: fixed private route, unchanged upstream schemas."""
+import importlib.util
+import json
+import socket
+import sys
+from bridge_server import MAX_REQUEST_BYTES
+sys.path.insert(0, '/opt/kin-host-operator/component')
+spec = importlib.util.spec_from_file_location('kin_host_upstream_server', '/opt/kin-host-operator/component/server.py')
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+TOOLS = module.TOOLS
+NAMES = {tool['name'] for tool in TOOLS}
+
+
+def call(name, arguments):
+    if name not in NAMES or not isinstance(arguments, dict):
+        raise ValueError('invalid_request')
+    data = json.dumps({'name': name, 'arguments': arguments}, allow_nan=False).encode() + b'\n'
+    if len(data) > MAX_REQUEST_BYTES: raise ValueError('request_too_large')
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.settimeout(10)
+        sock.connect('/run/kin-host-operator/command.sock')
+        sock.sendall(data)
+        raw = b''
+        while not raw.endswith(b'\n') and len(raw) <= 131072:
+            part = sock.recv(131073 - len(raw))
+            if not part: break
+            raw += part
+    if len(raw) > 131072 or not raw.endswith(b'\n'): raise ValueError('invalid_operator_response')
+    reply = json.loads(raw)
+    if not reply.get('ok'): raise ValueError(reply.get('error', 'operator_unavailable'))
+    return reply['result']

@@ -25,8 +25,29 @@ import time
 import uuid
 
 
-class CapacityFullError(RuntimeError):
+class OperatorError(RuntimeError):
+    code = "operator_unavailable"
+
+
+class CapacityFullError(OperatorError):
     """The owner's explicitly configured retained-receipt limit was reached."""
+    code = "capacity_full"
+
+
+class BusyError(OperatorError):
+    code = "operator_busy"
+
+
+class UnknownStateError(OperatorError):
+    code = "restart_uncertain"
+
+
+class LedgerError(OperatorError):
+    code = "ledger_write_uncertain"
+
+
+class PreemptionError(OperatorError):
+    code = "preemption_incomplete"
 
 
 class HostOperator:
@@ -51,6 +72,8 @@ class HostOperator:
         self.max_jobs = max_jobs
         self._principal = principal
         self._lock = threading.RLock()
+        # Serialize admissions across forced cancellation; readers stay usable.
+        self._admission = threading.Lock()
         self._active = None
         self._closed = False
         self._storage_failed = False
@@ -72,7 +95,7 @@ class HostOperator:
             self._db = sqlite3.connect(path, check_same_thread=False)
             self._db.row_factory = sqlite3.Row
             self._db.execute("PRAGMA synchronous=FULL")
-            self._db.execute("""CREATE TABLE IF NOT EXISTS jobs (
+            job_columns = """
                 job_id TEXT PRIMARY KEY, request_id TEXT UNIQUE NOT NULL,
                 request_hash TEXT NOT NULL, command_sha256 TEXT NOT NULL,
                 cwd TEXT NOT NULL, timeout_seconds REAL NOT NULL,
@@ -80,7 +103,17 @@ class HostOperator:
                 created_at REAL NOT NULL, started_at REAL, finished_at REAL,
                 exit_code INTEGER, output TEXT NOT NULL DEFAULT '',
                 truncated INTEGER NOT NULL DEFAULT 0,
-                cancel_requested INTEGER NOT NULL DEFAULT 0, reason TEXT)""")
+                cancel_requested INTEGER NOT NULL DEFAULT 0, reason TEXT"""
+            for table in ("jobs", "archived_jobs"):
+                self._db.execute(f"CREATE TABLE IF NOT EXISTS {table} ({job_columns})")
+            self._db.execute("""CREATE TABLE IF NOT EXISTS job_admin (
+                job_id TEXT PRIMARY KEY,
+                force_requested INTEGER NOT NULL DEFAULT 0,
+                preempted_job_id TEXT, preempted_by_request_id TEXT,
+                unknown_acknowledged_at REAL,
+                unknown_acknowledged_by_request_id TEXT,
+                acknowledged_unknown_jobs INTEGER NOT NULL DEFAULT 0,
+                archived_at REAL)""")
             self._db.execute("UPDATE jobs SET state='unknown', finished_at=?, reason='restart_uncertain' WHERE state='running'", (time.time(),))
             self._db.commit()
         except BaseException:
@@ -104,34 +137,79 @@ class HostOperator:
         receipt.pop("request_hash")
         receipt["truncated"] = bool(receipt["truncated"])
         receipt["cancel_requested"] = bool(receipt["cancel_requested"])
+        audit = self._db.execute("SELECT * FROM job_admin WHERE job_id=?", (receipt["job_id"],)).fetchone()
+        receipt.update(force_requested=False, preempted_job_id=None,
+                       preempted_by_request_id=None, unknown_acknowledged_at=None,
+                       unknown_acknowledged_by_request_id=None,
+                       acknowledged_unknown_jobs=0, archived_at=None)
+        if audit:
+            receipt.update(dict(audit))
+        receipt["force_requested"] = bool(receipt["force_requested"])
+        receipt["archived"] = receipt["archived_at"] is not None
         if receipt["job_id"] == self._failed_job:
             receipt.update(state="unknown", reason="ledger_write_uncertain")
         return receipt
 
     def _write(self, sql, params, job_id=None):
+        self._transaction(((sql, params),), job_id)
+
+    def _transaction(self, statements, job_id=None):
         try:
-            self._db.execute(sql, params)
+            for sql, params in statements:
+                self._db.execute(sql, params)
             self._db.commit()
         except sqlite3.Error:
             self._storage_failed = True
             self._failed_job = job_id
-            raise RuntimeError("ledger write uncertain; operator blocked") from None
+            try:
+                self._db.rollback()
+            except sqlite3.Error:
+                pass
+            raise LedgerError("ledger write uncertain; operator blocked") from None
+
+    def _find(self, column, value):
+        if column not in ("job_id", "request_id"):
+            raise ValueError("unsupported receipt key")
+        return self._db.execute(
+            f"SELECT * FROM jobs WHERE {column}=? UNION ALL "
+            f"SELECT * FROM archived_jobs WHERE {column}=?", (value, value)).fetchone()
+
+    def _unknown_count(self):
+        return self._db.execute("""SELECT COUNT(*) FROM (
+            SELECT job_id,state FROM jobs UNION ALL SELECT job_id,state FROM archived_jobs
+            ) AS j LEFT JOIN job_admin AS a ON a.job_id=j.job_id
+            WHERE j.state='unknown' AND a.unknown_acknowledged_at IS NULL""").fetchone()[0]
 
     def status(self, principal):
         with self._lock:
             self._authorize(principal)
             retained = self._db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
+            unknown = self._unknown_count()
             return {"busy": self._active is not None,
-                    "blocked_unknown": self._storage_failed or bool(self._db.execute("SELECT 1 FROM jobs WHERE state='unknown' LIMIT 1").fetchone()),
+                    "active_job_id": self._active["job_id"] if self._active else None,
+                    "queued_jobs": 0,
+                    "blocked_unknown": self._storage_failed or bool(unknown),
+                    "storage_failed": self._storage_failed,
+                    "unacknowledged_unknown_jobs": unknown,
                     "retained_jobs": retained,
+                    "archived_jobs": self._db.execute("SELECT COUNT(*) FROM archived_jobs").fetchone()[0],
                     "max_jobs": self.max_jobs,
                     "retention_unlimited": self.max_jobs == 0,
                     "capacity_full": self.max_jobs > 0 and retained >= self.max_jobs}
 
     def submit(self, principal, request_id, command, *, cwd=".",
-               timeout_seconds=10, output_limit_bytes=4096):
+               timeout_seconds=10, output_limit_bytes=4096, force=False):
+        with self._admission:
+            return self._submit(principal, request_id, command, cwd=cwd,
+                                timeout_seconds=timeout_seconds,
+                                output_limit_bytes=output_limit_bytes, force=force)
+
+    def _submit(self, principal, request_id, command, *, cwd,
+                timeout_seconds, output_limit_bytes, force):
         with self._lock:
             self._authorize(principal)
+            if type(force) is not bool:
+                raise ValueError("force must be a boolean")
             try:
                 request_id = str(uuid.UUID(request_id))
             except (ValueError, TypeError, AttributeError):
@@ -154,24 +232,67 @@ class HostOperator:
                                     "root": str(self.root), "shell": self.shell, "env": self.env},
                                    sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
             digest = hashlib.sha256(canonical).hexdigest()
-            old = self._db.execute("SELECT * FROM jobs WHERE request_id=?", (request_id,)).fetchone()
+            # Force changes admission, not command identity. Retry lookup must
+            # precede cancellation and uncertainty acknowledgment.
+            old = self._find("request_id", request_id)
             if old:
                 if old["request_hash"] != digest:
                     raise ValueError("request_id conflicts with an earlier payload")
                 return self._receipt(old)
             if not directory.is_dir():
                 raise ValueError("cwd is not an existing directory")
+            if self._storage_failed:
+                raise LedgerError("ledger write uncertain; operator blocked")
+            active = self._active
+            if active and not force:
+                raise BusyError("operator busy")
+            if active:
+                self._transaction((
+                    ("UPDATE jobs SET cancel_requested=1 WHERE job_id=?", (active["job_id"],)),
+                    ("""INSERT INTO job_admin (job_id,preempted_by_request_id) VALUES (?,?)
+                        ON CONFLICT(job_id) DO UPDATE SET preempted_by_request_id=excluded.preempted_by_request_id""",
+                     (active["job_id"], request_id))), active["job_id"])
+                active["cancel"].set()
+        # _run needs _lock to record cleanup and release the active slot.
+        if active:
+            active["thread"].join(timeout=2)
+            if active["thread"].is_alive():
+                raise PreemptionError("previous worker has not finished cleanup")
+        with self._lock:
+            self._authorize(principal)
+            if self._storage_failed:
+                raise LedgerError("ledger write uncertain; operator blocked")
+            if self._active or active and self._find("job_id", active["job_id"])["state"] == "unknown":
+                raise PreemptionError("previous worker cleanup is uncertain")
             status = self.status(principal)
-            if status["busy"] or status["blocked_unknown"]:
-                raise RuntimeError("operator busy or restart uncertain")
-            if status["capacity_full"]:
+            unknown = status["unacknowledged_unknown_jobs"]
+            if unknown and not force:
+                raise UnknownStateError("restart uncertainty requires explicit force acknowledgment")
+            if status["capacity_full"] and not force:
                 raise CapacityFullError("request ledger full")
             job_id = str(uuid.uuid4())
-            self._write("""INSERT INTO jobs
+            now = time.time()
+            statements = [("""INSERT INTO jobs
                 (job_id,request_id,request_hash,command_sha256,cwd,timeout_seconds,
                  output_limit_bytes,state,created_at) VALUES (?,?,?,?,?,?,?,'running',?)""",
                 (job_id, request_id, digest, hashlib.sha256(command.encode()).hexdigest(),
-                 relative, timeout_seconds, output_limit_bytes, time.time()), job_id)
+                 relative, timeout_seconds, output_limit_bytes, now)),
+                ("""INSERT INTO job_admin
+                    (job_id,force_requested,preempted_job_id,acknowledged_unknown_jobs)
+                    VALUES (?,?,?,?)""",
+                 (job_id, int(force), active["job_id"] if active else None, unknown))]
+            if unknown:
+                for table in ("jobs", "archived_jobs"):
+                    statements.append((f"""INSERT INTO job_admin
+                        (job_id,unknown_acknowledged_at,unknown_acknowledged_by_request_id)
+                        SELECT j.job_id,?,? FROM {table} AS j
+                        LEFT JOIN job_admin AS a ON a.job_id=j.job_id
+                        WHERE j.state='unknown' AND a.unknown_acknowledged_at IS NULL
+                        ON CONFLICT(job_id) DO UPDATE SET
+                        unknown_acknowledged_at=excluded.unknown_acknowledged_at,
+                        unknown_acknowledged_by_request_id=excluded.unknown_acknowledged_by_request_id""",
+                                       (now, request_id)))
+            self._transaction(statements, job_id)
             cancel = threading.Event()
             thread = threading.Thread(target=self._run, args=(job_id, command, str(directory),
                                       timeout_seconds, output_limit_bytes, cancel), daemon=True)
@@ -179,15 +300,40 @@ class HostOperator:
             try:
                 thread.start()
             except BaseException:
-                self._write("UPDATE jobs SET state='failed',finished_at=?,reason='thread_start_failed' WHERE job_id=?", (time.time(), job_id), job_id)
-                self._active = None
+                try:
+                    self._write("UPDATE jobs SET state='failed',finished_at=?,reason='thread_start_failed' WHERE job_id=?", (time.time(), job_id), job_id)
+                finally:
+                    self._active = None
                 raise
             return self.read(principal, job_id)
 
     def read(self, principal, job_id):
         with self._lock:
             self._authorize(principal)
-            return self._receipt(self._db.execute("SELECT * FROM jobs WHERE job_id=?", (job_id,)).fetchone())
+            return self._receipt(self._find("job_id", job_id))
+
+    def clear(self, principal):
+        """Archive completed/acknowledged history without losing retry identity.
+
+        Running jobs and unacknowledged uncertainty are retained. No command is
+        admitted or cancelled by this administrative operation.
+        """
+        with self._lock:
+            self._authorize(principal)
+            if self._storage_failed:
+                raise LedgerError("ledger write uncertain; operator blocked")
+            eligible = """state IN ('succeeded','failed','cancelled','timed_out') OR
+                (state='unknown' AND EXISTS (SELECT 1 FROM job_admin AS a
+                    WHERE a.job_id=jobs.job_id AND a.unknown_acknowledged_at IS NOT NULL))"""
+            count = self._db.execute(f"SELECT COUNT(*) FROM jobs WHERE {eligible}").fetchone()[0]
+            if count:
+                self._transaction((
+                    (f"""INSERT INTO job_admin (job_id,archived_at)
+                        SELECT job_id,? FROM jobs WHERE {eligible}
+                        ON CONFLICT(job_id) DO UPDATE SET archived_at=excluded.archived_at""", (time.time(),)),
+                    (f"INSERT INTO archived_jobs SELECT * FROM jobs WHERE {eligible}", ()),
+                    (f"DELETE FROM jobs WHERE {eligible}", ())))
+            return {"cleared_jobs": count, **self.status(principal)}
 
     def cancel(self, principal, job_id):
         with self._lock:
