@@ -2,9 +2,12 @@
 
 This prototype runs shell commands through one configured operator identity.
 Recovery controls address the observed 128-receipt outage and let the
-administrator preempt tracked work and clear retained history. Source,
-installation and the exposed MCP catalogue are separate checkpoints; this
-readout does not claim live recovery acceptance.
+administrator preempt tracked work and clear retained history. The reviewed
+repair was installed through the existing owner-authorized route on
+18 December 2026; its recovery controls are exposed and all 14 live API checks
+passed. [Validation](VALIDATION.md) records that acceptance separately from the
+65 local tests. The component remains a preview, with its manual remote-data
+release gate unresolved.
 
 | Tool | Purpose |
 | --- | --- |
@@ -133,10 +136,11 @@ receipt prevents that rollback and leaves the service stopped for inspection.
 Recognized bridge/catalogue updates and the existing gateway reload have their
 own verification. Installing core source does not prove that ChatGPT exposes
 `force`, `kin_host_clear`, or typed errors; metadata refresh may still be needed.
-See [VALIDATION.md](VALIDATION.md) for local versus live evidence. Host acceptance
-requires a fresh MCP command, independent readback, duplicate suppression,
-tracked preemption and clear with archived readback, together with effective OS
-identity and installed revision. Gateway readiness alone proves none of these.
+See [VALIDATION.md](VALIDATION.md) for the recorded 18 December acceptance and
+private evidence digests. Future installations still require a fresh command,
+independent readback, duplicate suppression, tracked preemption and clear with
+archived readback, together with effective OS identity and installed revision.
+Gateway readiness alone proves none of these.
 
 Parent work: [Sovereign Kin Operations](https://github.com/kin-net-code/kin-node/issues/5).
 Interface references: [MCP tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools),

@@ -2,14 +2,15 @@
 
 This increment adds forced execution, terminal-history archival and typed
 operational errors. Unlimited default retention removes the observed lifetime
-cap of 128 receipts. Implementation and local checks do not establish live
-Pioneer recovery or acceptance by ChatGPT's current tool catalogue.
+cap of 128 receipts. The reviewed repair was installed through the existing
+owner-authorized route on 18 December 2026. Its recovery controls are exposed,
+and the live functional API acceptance passed all 14 checks.
 
 The combined local recovery suite passed **65 tests**: 27 core, 15 stdio/API,
 14 installer and 9 bridge/transport checks. The run completed in 5.878 seconds.
 The earlier capacity-only increment's 31-test count is historical. These local
 results establish the tested implementation behavior; the live acceptance
-steps below remain separate.
+record below is separate evidence.
 
 ## Local core and API checks
 
@@ -62,17 +63,41 @@ gateway reload are distinct from core installation. A local core test or an
 installer file does not establish exposed MCP capability. Optional transport
 mismatch must be reported separately from a successful core recovery.
 
-## Live acceptance remains separate
+## Recorded live acceptance — 18 December 2026
 
-The live route must expose the new schema/status fields, execute a fresh bounded
-marker, allow independent receipt readback and suppress its repeated UUID.
-Then verify forced tracked-job cancellation/replacement and history clearing
-with archived readback. Record effective OS identity and installed revision.
-Staging, service readiness, local tests and a metadata refresh alone are not
-proof of restored host execution or running neural/LLM work.
+The functional source under review is
+`04d9bcc4bf30cca861ad0e546a25d6854b9dcf4e`. After owner-authorized installation,
+the saved live acceptance reported `status: passed` and all **14 checks true**:
 
-This remains a prototype increment. The earlier canonical release gate reported
-an explicit unmet remote-data review requirement; the existing
-[source-level review](REMOTE-DATA-REVIEW.md) records that boundary. This work does
-not relabel remote data as local-only, weaken that gate or claim a production
-release audit. Host-specific routing and data custody remain live observations.
+| Boundary | Observed result |
+| --- | --- |
+| Availability and retention | The operator was available with unlimited retention; a historical receipt remained readable. |
+| Execution and ownership | The seed command executed once, and active work remained owned before preemption. |
+| Forced retries | A duplicate forced UUID returned its earlier receipt without preempting unrelated active work. |
+| Tracked preemption | The tracked command was cancelled and cleaned up before replacement work completed. |
+| Clear and readback | Clearing while idle archived completed history, preserved the historical receipt and kept archived output readable. |
+| Retry identity | An archived UUID deduplicated, and a repeated clear found no remaining eligible history. |
+
+These results accept the repair's command, preemption and history behavior.
+Effective identity, installation details, request IDs and raw receipts remain
+in the operator's protected evidence storage. The digests below identify the
+existing evidence without copying host-specific records into source control.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Local 65-test verification log | `01c76a036d36f0bc96f341db3248c3410b03d4f8c967094fb2c725846466763f` |
+| Live 14-check acceptance and receipt readback | `6916a99cc8d580d5434e086806d6d774382bd3fc97a4ee85e1eebf3f05ef1249` |
+
+## Preview release boundary
+
+The manifest remains `preview`, and source-preview packaging retains
+`releaseApproved: false`. The manual remote-data release gate remains
+**unresolved**. The [repository gate](../../scripts/verify_repository.py)
+continues to reject `documented-remote` data handling; it has no mechanism to
+consume the existing [source-level review](REMOTE-DATA-REVIEW.md) or this live
+evidence. The manual preview workflow has not been claimed successful.
+
+This documentation update records functional/source integration. It does not
+relabel remote data as local-only, bypass or edit the gate, or qualify a
+production release. The source-level review remains a record of its stated
+scope; the live API results do not enlarge that scope.
