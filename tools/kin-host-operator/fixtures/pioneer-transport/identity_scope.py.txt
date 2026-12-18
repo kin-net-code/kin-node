@@ -1,0 +1,106 @@
+"""Constrain the reviewed host operator to one read-only identity operation."""
+
+import argparse
+import copy
+import json
+import os
+from pathlib import Path
+import signal
+import socket
+import sys
+import uuid
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bridge_server import HostOperator, serve
+from bridge_client import TOOLS as UPSTREAM_TOOLS
+
+BUILD = "pioneer-host-identity/1"
+OPERATION = "host.identity.v1"
+COMMAND = "/usr/bin/id -u && /usr/bin/sudo -n -- /usr/bin/id -u"
+TOOLS = copy.deepcopy(UPSTREAM_TOOLS)
+NAMES = {tool["name"] for tool in TOOLS}
+EXEC = next(tool for tool in TOOLS if tool["name"] == "kin_host_exec")
+EXEC["description"] = "Run the fixed read-only host identity probe and return its receipt ID."
+EXEC["inputSchema"]["properties"] = {
+    "request_id": {"type": "string", "format": "uuid"},
+    "command": {"type": "string", "enum": [OPERATION]},
+}
+
+
+def canonical_uuid(value):
+    if type(value) is not str or len(value) != 36 or str(uuid.UUID(value)) != value:
+        raise ValueError("expected canonical UUID")
+    return value
+
+
+class IdentityScope:
+    def __init__(self, operator, principal):
+        self.operator = operator
+        self.principal = principal
+
+    def call(self, name, args):
+        if type(args) is not dict:
+            raise ValueError("expected arguments object")
+        common = {"build": BUILD, "operation": OPERATION, "backend_uid": os.geteuid()}
+        if name == "kin_host_status" and not args:
+            return {**self.operator.status(self.principal), **common}
+        if name == "kin_host_exec" and set(args) == {"request_id", "command"}:
+            if args["command"] != OPERATION:
+                raise ValueError("unknown operation")
+            receipt = self.operator.submit(
+                self.principal, canonical_uuid(args["request_id"]), COMMAND,
+                timeout_seconds=5, output_limit_bytes=256,
+            )
+        elif name in ("kin_host_job", "kin_host_cancel") and set(args) == {"job_id"}:
+            operation = self.operator.read if name == "kin_host_job" else self.operator.cancel
+            receipt = operation(self.principal, canonical_uuid(args["job_id"]))
+        else:
+            raise ValueError("unknown request")
+        return self.receipt(receipt)
+
+    @staticmethod
+    def receipt(receipt):
+        common = {"build": BUILD, "operation": OPERATION, "backend_uid": os.geteuid()}
+        fields = ("job_id", "request_id", "command_sha256", "state", "created_at",
+                  "started_at", "finished_at", "exit_code", "cancel_requested")
+        result = {**{field: receipt[field] for field in fields if field in receipt}, **common}
+        if result["state"] == "succeeded":
+            if receipt["output"] == f"{os.geteuid()}\n0\n":
+                result["effective_uid"] = 0
+            else:
+                result["state"] = "failed"
+                result["error"] = "unexpected_identity"
+        return result
+
+
+def main():
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument("--policy", type=Path, required=True)
+    parser.add_argument("--state-dir", type=Path, required=True)
+    args = parser.parse_args()
+    if os.geteuid() == 0 or os.environ.get("LISTEN_PID") != str(os.getpid()) or os.environ.get("LISTEN_FDS") != "1":
+        raise RuntimeError("expected dedicated non-root socket-activated service")
+    os.umask(0o077)
+    policy = json.loads(args.policy.read_bytes())
+    principal = object()
+    operator = HostOperator(args.state_dir / "jobs.sqlite3", args.state_dir, principal,
+                            max_timeout_seconds=5)
+
+    def stop(*_):
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    scope = IdentityScope(operator, principal)
+    try:
+        with socket.socket(fileno=3) as listener:
+            while True:
+                connection, _ = listener.accept()
+                with connection:
+                    serve(connection, scope, policy)
+    finally:
+        operator.close()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,89 @@
+"""Root-installed Unix route to the unmodified provisional component."""
+import argparse
+import json
+import os
+from pathlib import Path
+import select
+import signal
+import socket
+import struct
+import sys
+sys.path.insert(0, '/opt/kin-host-operator/component')
+from operator_core import HostOperator
+from server import Adapter
+
+
+def peer_allowed(pid, uid, policy):
+    if uid == 0:
+        return True  # Local administrator validation belongs to the granted domain.
+    if uid != policy['gateway_uid']:
+        return False
+    try:
+        with os.fdopen(os.pidfd_open(pid), 'rb') as pidfd:
+            poll = select.poll(); poll.register(pidfd, select.POLLIN)
+            if poll.poll(0): return False
+            group = Path(f'/proc/{pid}/cgroup').read_text()
+            expected = '0::' + policy['gateway_cgroup']
+            return expected in group.splitlines() and not poll.poll(0)
+    except (OSError, ValueError):
+        return False
+
+
+MAX_REQUEST_BYTES = 65536
+
+
+def serve(conn, adapter, policy):
+    conn.settimeout(5)
+    try:
+        pid, uid, _ = struct.unpack('3i', conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+        if not peer_allowed(pid, uid, policy):
+            raise PermissionError()
+        raw = b''
+        while not raw.endswith(b'\n') and len(raw) <= MAX_REQUEST_BYTES:
+            part = conn.recv(MAX_REQUEST_BYTES + 1 - len(raw))
+            if not part: break
+            raw += part
+        if len(raw) > MAX_REQUEST_BYTES or not raw.endswith(b'\n') or raw.count(b'\n') != 1:
+            raise ValueError()
+        req = json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(ValueError()))
+        if type(req) is not dict or set(req) != {'name', 'arguments'}:
+            raise ValueError()
+        response = {'ok': True, 'result': adapter.call(req['name'], req['arguments'])}
+    except PermissionError:
+        response = {'ok': False, 'error': 'unauthorized_route'}
+    except ValueError:
+        response = {'ok': False, 'error': 'invalid_request'}
+    except RuntimeError:
+        response = {'ok': False, 'error': 'operator_unavailable'}
+    except Exception:
+        response = {'ok': False, 'error': 'operator_error'}
+    try: conn.sendall(json.dumps(response).encode() + b'\n')
+    except OSError: pass
+
+
+def main():
+    if os.geteuid() == 0: raise RuntimeError('non-root backend required')
+    if os.environ.get('LISTEN_PID') != str(os.getpid()) or os.environ.get('LISTEN_FDS') != '1':
+        raise RuntimeError('systemd socket required')
+    from shell_scope import ShellScope
+
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument('--policy', type=Path, required=True)
+    parser.add_argument('--state-dir', type=Path, required=True)
+    config = parser.parse_args()
+    os.umask(0o077)
+    policy = json.loads(config.policy.read_bytes())
+    principal = object()
+    operator = HostOperator(config.state_dir / 'jobs.sqlite3', config.state_dir,
+                            principal, max_timeout_seconds=300)
+    adapter = ShellScope(operator, principal)
+    def stop(*_): raise SystemExit(0)
+    signal.signal(signal.SIGTERM, stop); signal.signal(signal.SIGINT, stop)
+    try:
+        with socket.socket(fileno=3) as listener:
+            while True:
+                conn, _ = listener.accept()
+                with conn: serve(conn, adapter, policy)
+    finally: operator.close()
+
+if __name__ == '__main__': main()

@@ -1,0 +1,3 @@
+# runtime: CPython==3.12.16
+# Runtime and build use only the Python standard library.
+# No third-party Python distributions are required.

@@ -1,0 +1,20 @@
+{
+  "schema": "kin-tool-index-v1",
+  "tools": [
+    {
+      "id": "kin-host-operator",
+      "name": "Kin Host Operator",
+      "version": "0.1.0",
+      "status": "preview",
+      "summary": "Provisional single-owner arbitrary command execution through private MCP stdio, with bounded jobs and durable duplicate prevention; no host installation or privilege enrollment.",
+      "platforms": [
+        "cpython-3.12.16-linux-x86_64"
+      ],
+      "interfaces": [
+        "service",
+        "python-api"
+      ],
+      "manifest": "tools/kin-host-operator/kin-tool.json"
+    }
+  ]
+}

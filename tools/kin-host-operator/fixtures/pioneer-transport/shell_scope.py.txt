@@ -1,0 +1,46 @@
+"""Staged shell adapter for a verified single-owner tunnel connection."""
+
+import copy
+import hashlib
+import os
+from pathlib import Path
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bridge_server import Adapter
+from bridge_client import TOOLS as UPSTREAM_TOOLS
+from identity_scope import COMMAND, IdentityScope, OPERATION
+
+BUILD = "pioneer-host-shell/1"
+IDENTITY_DIGEST = hashlib.sha256(COMMAND.encode()).hexdigest()
+TOOLS = copy.deepcopy(UPSTREAM_TOOLS)
+NAMES = {tool["name"] for tool in TOOLS}
+next(tool for tool in TOOLS if tool["name"] == "kin_host_exec")["description"] = (
+    "Run a host shell command as the dedicated operator, with the installed sudo grant. "
+    "Quick jobs can return a terminal receipt. Use kin_host_job for running jobs."
+)
+
+
+class ShellScope:
+    def __init__(self, operator, principal):
+        self.commands = Adapter(operator, principal)
+        self.identity = IdentityScope(operator, principal)
+
+    def call(self, name, arguments):
+        if type(arguments) is not dict:
+            raise ValueError("expected arguments object")
+        if name == "kin_host_exec" and arguments.get("command") == OPERATION:
+            return self.identity.call(name, arguments)
+
+        result = self.commands.call(name, arguments)
+        if name in ("kin_host_job", "kin_host_cancel") and result["command_sha256"] == IDENTITY_DIGEST:
+            # Keep the accepted identity receipt format across the entrypoint change.
+            return self.identity.receipt(result)
+        if name == "kin_host_exec" and result["state"] == "running":
+            job = {"job_id": result["job_id"]}
+            deadline = time.monotonic() + 0.20
+            while result["state"] == "running" and time.monotonic() < deadline:
+                time.sleep(0.025)
+                result = self.commands.call("kin_host_job", job)
+        return {**result, "build": BUILD, "backend_uid": os.geteuid()}
